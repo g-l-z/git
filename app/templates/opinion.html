@@ -1,0 +1,41 @@
+﻿<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>{{ title }} - XHAgentOS</title><link rel="stylesheet" href="{{ static_url('css/base.css') }}">
+<style>.op-card{background:var(--bg-card);border:1px solid var(--border-light);border-radius:var(--radius-md);padding:20px;box-shadow:var(--shadow-sm);}.op-value{font-size:36px;font-weight:800;}.op-risk-high{color:#ea4335;}.op-risk-mid{color:#fbbc04;}.op-risk-low{color:#34a853;}.word-cloud{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0;}
+.word-cloud span{padding:6px 16px;border-radius:20px;font-size:14px;background:var(--primary-bg);color:var(--primary);cursor:default;transition:all .2s;}
+.word-cloud span:hover{background:var(--primary);color:#fff;transform:scale(1.05);}
+.word-cloud .hot{font-size:20px;font-weight:700;background:var(--primary);color:#fff;padding:8px 20px;}
+</style></head>
+<body><div class="layout"><aside class="sidebar"><div class="sidebar-brand"><div class="brand-icon">🛰</div><span class="brand-text">XHAgentOS</span></div>
+<nav class="sidebar-nav">
+<div class="nav-section">概览</div><a href="/admin"><i>🏠</i><span>控制台</span></a><a href="/workspace"><i>💬</i><span>用户工作台</span></a>
+<div class="nav-section">管理</div><a href="/admin/user/list"><i>👥</i><span>用户管理</span></a><a href="/admin/func/list"><i>⚙️</i><span>功能管理</span></a>
+<a href="/admin/role/list"><i>🛡️</i><span>权限管理</span></a><a href="/admin/model/list"><i>🧠</i><span>模型引擎</span></a>
+<div class="nav-section">数据</div><a href="/admin/scout/crawl"><i>🔍</i><span>瞭望管理</span></a><a href="/admin/scout/source/list"><i>📡</i><span>深度采集</span></a>
+<a href="/admin/datawarehouse/list"><i>🗄️</i><span>数据仓库</span></a>
+<div class="nav-section">智能</div><a href="/admin/digital_employee/list"><i>🤖</i><span>数字员工</span></a><a href="/admin/digital_employee/skills"><i>🔧</i><span>技能管理</span></a>
+<a href="/admin/conversation/list"><i>💭</i><span>会话管理</span></a>
+<div class="nav-section">分析</div><a class="active" href="/admin/opinion"><i>📈</i><span>智慧舆情</span></a><a href="/admin/screen"><i>🖥️</i><span>数智大屏</span></a>
+<a href="/admin/ask-data"><i>📊</i><span>智能问数</span></a>
+<div class="nav-section">系统</div><a href="/admin/interface/list"><i>🔗</i><span>接口管理</span></a><a href="/admin/settings"><i>⚙️</i><span>系统设置</span></a>
+</nav></aside>
+<main class="main-content"><header class="top-header"><div class="header-title">智能瞭望与智能问数一体化平台</div>
+<div class="header-actions"><span class="user-info"><span class="user-avatar">{{ username[:1] }}</span>{{ username }}</span>
+<form method="post" action="/auth/logout" style="display:inline;">{% module xsrf_form_html() %}<button class="btn btn-outline btn-sm">退出</button></form></div></header>
+<div class="page-content">
+<div class="page-header"><div><h1>📈 智慧舆情</h1><p>基于会话与瞭望数据的实时风险分析</p></div></div>
+
+<div class="grid-3 mb-24">
+<div class="op-card"><div class="metric-label">风险等级</div><div class="op-value op-risk-{% if analysis.get('level')=='高' %}high{% elif analysis.get('level')=='中' %}mid{% else %}low{% end %}">{{ analysis.get('level','低') }}</div></div>
+<div class="op-card"><div class="metric-label">风险评分</div><div class="op-value op-risk-{% if analysis.get('score',0)>70 %}high{% elif analysis.get('score',0)>40 %}mid{% else %}low{% end %}">{{ analysis.get('score',0) }}</div><div class="mt-8"><div class="progress-bar"><div class="progress-fill {% if analysis.get('score',0)>70 %}red{% elif analysis.get('score',0)>40 %}yellow{% else %}blue{% end %}" style="width:{{ analysis.get('score',0) }}%"></div></div></div></div>
+<div class="op-card"><div class="metric-label">风险命中</div><div class="op-value">{{ analysis.get('risk_hits',0) }}</div><div style="margin-top:4px;font-size:13px;color:var(--text-muted);">次 / 样本 {{ analysis.get('sample_count',0) }}</div></div>
+</div>
+<div class="grid-2 mb-24">
+<div class="op-card"><div class="card-header" style="border:none;padding:0;margin-bottom:12px;"><h3>🔑 高频主题词</h3></div>
+<div class="word-cloud">{% for word in analysis.get('top_words',[]) %}<span class="{% if loop.index<=3 %}hot{% end %}">{{ word.get('name','') }}</span>{% end %}</div></div>
+<div class="op-card"><div class="card-header" style="border:none;padding:0;margin-bottom:12px;"><h3>📋 分析摘要</h3></div>
+<p style="font-size:15px;line-height:1.8;color:var(--text-secondary);">{{ analysis.get('summary','暂无分析数据') }}</p>
+<p style="font-size:12px;color:var(--text-muted);margin-top:16px;">更新时间：{{ analysis.get('updated_at','') }}</p>
+</div></div></div></main></div>
+<script src="{{ static_url('js/base.js') }}"></script>
+</body></html>
+
+

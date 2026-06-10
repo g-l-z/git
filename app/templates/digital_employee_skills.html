@@ -1,0 +1,50 @@
+﻿<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>{{ title }} - XHAgentOS</title><link rel="stylesheet" href="{{ static_url('css/base.css') }}"></head>
+<body><div class="layout"><aside class="sidebar"><div class="sidebar-brand"><div class="brand-icon">🛰</div><span class="brand-text">XHAgentOS</span></div>
+<nav class="sidebar-nav">
+<div class="nav-section">概览</div><a href="/admin"><i>🏠</i><span>控制台</span></a><a href="/workspace"><i>💬</i><span>用户工作台</span></a>
+<div class="nav-section">管理</div><a href="/admin/user/list"><i>👥</i><span>用户管理</span></a><a href="/admin/func/list"><i>⚙️</i><span>功能管理</span></a>
+<a href="/admin/role/list"><i>🛡️</i><span>权限管理</span></a><a href="/admin/model/list"><i>🧠</i><span>模型引擎</span></a>
+<div class="nav-section">数据</div><a href="/admin/scout/crawl"><i>🔍</i><span>瞭望管理</span></a><a href="/admin/scout/source/list"><i>📡</i><span>深度采集</span></a>
+<a href="/admin/datawarehouse/list"><i>🗄️</i><span>数据仓库</span></a>
+<div class="nav-section">智能</div><a href="/admin/digital_employee/list"><i>🤖</i><span>数字员工</span></a><a class="active" href="/admin/digital_employee/skills"><i>🔧</i><span>技能管理</span></a>
+<a href="/admin/conversation/list"><i>💭</i><span>会话管理</span></a>
+<div class="nav-section">分析</div><a href="/admin/ask-data"><i>📊</i><span>智能问数</span></a><a href="/admin/opinion"><i>📈</i><span>智慧舆情</span></a>
+<a href="/admin/screen"><i>🖥️</i><span>数智大屏</span></a>
+<div class="nav-section">系统</div><a href="/admin/interface/list"><i>🔗</i><span>接口管理</span></a><a href="/admin/settings"><i>⚙️</i><span>系统设置</span></a>
+</nav></aside>
+<main class="main-content"><header class="top-header"><div class="header-title">智能瞭望与智能问数一体化平台</div>
+<div class="header-actions"><span class="user-info"><span class="user-avatar">{{ username[:1] }}</span>{{ username }}</span>
+<form method="post" action="/auth/logout" style="display:inline;">{% module xsrf_form_html() %}<button class="btn btn-outline btn-sm">退出</button></form></div></header>
+<div class="page-content">
+<div class="page-header"><div><h1>🔧 技能管理</h1><p>定义数字员工可用的技能与提示词</p></div><button class="btn btn-primary" onclick="openModal('skillModal');resetSkillForm();">+ 新增技能</button></div>
+<div class="grid-3" id="skillGrid">
+{% for sk in skills %}
+<div class="card">
+<div class="card-header"><h3>{{ sk['name'] }}</h3><span class="badge {% if sk['status'] %}badge-green{% else %}badge-gray{% end %}">{{ '启用' if sk['status'] else '禁用' }}</span></div>
+<p style="font-size:13px;color:var(--text-secondary);margin-bottom:8px;">{{ sk.get('description','') or '暂无描述' }}</p>
+<p style="font-size:12px;color:var(--text-muted);">上下文：{{ sk.get('context_length',4096) }} | Token：{{ sk.get('token_limit',2048) }}{% if sk.get('data_table') %} | 数据表：{{ sk['data_table'] }}{% end %}</p>
+<div class="flex gap-8 mt-8"><button class="btn btn-primary btn-sm" onclick="editSkill({{ sk['id'] }})">编辑</button><button class="btn btn-danger btn-sm" onclick="deleteSkill({{ sk['id'] }})">删除</button></div>
+</div>{% end %}
+</div></div></main></div>
+
+<div id="skillModal" class="modal-overlay"><div class="modal-box"><div class="modal-header"><h3 id="skillModalTitle">技能配置</h3><button class="modal-close" onclick="closeModal('skillModal')">×</button></div>
+<form onsubmit="return saveSkill()"><div class="modal-body"><input type="hidden" name="id" id="sk_id">
+<div class="form-group"><label>名称</label><input class="form-control" name="name" id="sk_name" required></div>
+<div class="form-group"><label>描述</label><textarea class="form-control" name="description" id="sk_desc"></textarea></div>
+<div class="form-group"><label>提示词 (Prompt)</label><textarea class="form-control" name="prompt" id="sk_prompt" rows="5" placeholder="定义技能的行为提示词..."></textarea></div>
+<div class="flex gap-16"><div class="form-group"><label>上下文长度</label><input class="form-control" name="context_length" id="sk_ctx" type="number" value="4096"></div>
+<div class="form-group"><label>Token 限制</label><input class="form-control" name="token_limit" id="sk_token" type="number" value="2048"></div></div>
+<div class="form-group"><label>关联数据表</label><input class="form-control" name="data_table" id="sk_table" placeholder="可选，关联的数据表名"></div>
+<div class="form-group"><label>状态</label><select class="form-control" name="status" id="sk_status"><option value="1">启用</option><option value="0">禁用</option></select></div>
+</div><div class="modal-footer"><button type="button" class="btn btn-outline" onclick="closeModal('skillModal')">取消</button><button class="btn btn-primary">保存</button></div></form></div></div>
+
+<script src="{{ static_url('js/base.js') }}"></script>
+<script>
+var skills = {% raw skills_json %};
+function resetSkillForm(){document.getElementById('sk_id').value='';document.getElementById('sk_name').value='';document.getElementById('sk_desc').value='';document.getElementById('sk_prompt').value='';document.getElementById('sk_ctx').value='4096';document.getElementById('sk_token').value='2048';document.getElementById('sk_table').value='';document.getElementById('sk_status').value='1';document.getElementById('skillModalTitle').textContent='新增技能';}
+function saveSkill(){var id=document.getElementById('sk_id').value;var action=id?'edit_skill':'add_skill';var data={action:action,name:document.getElementById('sk_name').value,description:document.getElementById('sk_desc').value,prompt:document.getElementById('sk_prompt').value,context_length:document.getElementById('sk_ctx').value,token_limit:document.getElementById('sk_token').value,data_table:document.getElementById('sk_table').value,status:document.getElementById('sk_status').value};if(id)data.id=id;api.post('/admin/digital_employee/skills',data).then(function(r){if(r.status==='success'){toast(r.message,'success');closeModal('skillModal');setTimeout(function(){location.reload();},800);}else toast(r.message,'error');});return false;}
+function editSkill(id){var sk=skills.find(function(s){return s.id==id;});if(!sk)return;document.getElementById('skillModalTitle').textContent='编辑技能';document.getElementById('sk_id').value=sk.id;document.getElementById('sk_name').value=sk.name;document.getElementById('sk_desc').value=sk.description||'';document.getElementById('sk_prompt').value=sk.prompt||'';document.getElementById('sk_ctx').value=sk.context_length||4096;document.getElementById('sk_token').value=sk.token_limit||2048;document.getElementById('sk_table').value=sk.data_table||'';document.getElementById('sk_status').value=sk.status||1;openModal('skillModal');}
+function deleteSkill(id){if(!confirm('确定删除？'))return;api.post('/admin/digital_employee/skills',{action:'delete_skill',id:id}).then(function(r){if(r.status==='success'){toast(r.message,'success');setTimeout(function(){location.reload();},800);}else toast(r.message,'error');});}
+</script>
+</body></html>
+

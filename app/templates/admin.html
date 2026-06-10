@@ -1,0 +1,120 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }} - XHAgentOS</title>
+    <link rel="stylesheet" href="{{ static_url('css/base.css') }}">
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><div class="brand-icon">🛰</div><span class="brand-text">XHAgentOS</span></div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">概览</div>
+            <a class="active" href="/admin"><i>🏠</i><span>控制台</span></a>
+            <a href="/workspace"><i>💬</i><span>用户工作台</span></a>
+            <div class="nav-section">管理</div>
+            <a href="/admin/user/list"><i>👥</i><span>用户管理</span></a>
+            <a href="/admin/func/list"><i>⚙️</i><span>功能管理</span></a>
+            <a href="/admin/role/list"><i>🛡️</i><span>权限管理</span></a>
+            <a href="/admin/model/list"><i>🧠</i><span>模型引擎</span></a>
+            <div class="nav-section">数据</div>
+            <a href="/admin/scout/crawl"><i>🔍</i><span>瞭望管理</span></a>
+            <a href="/admin/scout/source/list"><i>📡</i><span>深度采集</span></a>
+            <a href="/admin/datawarehouse/list"><i>🗄️</i><span>数据仓库</span></a>
+            <div class="nav-section">智能</div>
+            <a href="/admin/digital_employee/list"><i>🤖</i><span>数字员工</span></a>
+            <a href="/admin/digital_employee/skills"><i>🔧</i><span>技能管理</span></a>
+            <a href="/admin/conversation/list"><i>💭</i><span>会话管理</span></a>
+            <div class="nav-section">分析</div>
+            <a href="/admin/ask-data"><i>📊</i><span>智能问数</span></a>
+            <a href="/admin/opinion"><i>📈</i><span>智慧舆情</span></a>
+            <a href="/admin/screen"><i>🖥️</i><span>数智大屏</span></a>
+            <div class="nav-section">系统</div>
+            <a href="/admin/interface/list"><i>🔗</i><span>接口管理</span></a>
+            <a href="/admin/settings"><i>⚙️</i><span>系统设置</span></a>
+        </nav>
+    </aside>
+    <main class="main-content">
+        <header class="top-header">
+            <div class="header-title">智能瞭望与智能问数一体化平台</div>
+            <div class="header-actions">
+                <span class="user-info"><span class="user-avatar">{{ username[:1] }}</span>{{ username }}</span>
+                <form method="post" action="/auth/logout" style="display:inline;">{% module xsrf_form_html() %}<button class="btn btn-outline btn-sm">退出</button></form>
+            </div>
+        </header>
+        <div class="page-content">
+            <div class="page-header">
+                <div>
+                    <h1>控制台</h1>
+                    <p>统一查看用户、采集、会话、模型、接口和舆情风险状态</p>
+                </div>
+                <span class="badge badge-blue">{{ db_status["message"] }}</span>
+            </div>
+            
+            <div class="grid-4 mb-24">
+                <div class="metric-card">
+                    <div class="metric-icon blue">👥</div>
+                    <div class="metric-label">用户数</div>
+                    <div class="metric-value">{{ counts["users"] }}</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon green">💬</div>
+                    <div class="metric-label">会话 / 消息</div>
+                    <div class="metric-value">{{ counts["conversations"] }} / {{ counts["messages"] }}</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon orange">🗄️</div>
+                    <div class="metric-label">瞭望入库</div>
+                    <div class="metric-value">{{ counts["warehouse"] }}</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-icon purple">🤖</div>
+                    <div class="metric-label">数字员工 / 技能</div>
+                    <div class="metric-value">{{ counts["employees"] }} / {{ counts["skills"] }}</div>
+                </div>
+            </div>
+
+            <div class="grid-2 mb-24">
+                <div class="card">
+                    <div class="card-header"><h3>📈 智慧舆情</h3></div>
+                    <p style="margin-bottom:12px;color:var(--text-secondary);">{{ opinion["summary"] }}</p>
+                    <div class="progress-bar mb-8">
+                        <div class="progress-fill {% if opinion['score'] > 70 %}red{% elif opinion['score'] > 40 %}yellow{% else %}blue{% end %}" style="width:{{ opinion['score'] }}%"></div>
+                    </div>
+                    <p class="mt-8" style="font-size:13px;color:var(--text-muted);">
+                        风险等级：<span class="badge {% if opinion['level'] == '高' %}badge-red{% elif opinion['level'] == '中' %}badge-yellow{% else %}badge-green{% end %}">{{ opinion["level"] }}</span>
+                        &nbsp;评分：{{ opinion["score"] }}&nbsp;样本：{{ opinion["sample_count"] }}
+                    </p>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h3>🕐 最近动态</h3></div>
+                    <ul class="activity-list">
+                        {% for item in activity %}
+                        <li>
+                            <div class="activity-info">
+                                <div class="activity-title truncate">{{ item["title"] }}</div>
+                                <div class="activity-time">{{ item.get("time", "") }}</div>
+                            </div>
+                            <span class="activity-type badge badge-blue">{{ item["type"] }}</span>
+                        </li>
+                        {% end %}
+                    </ul>
+                </div>
+            </div>
+
+            <div class="quick-links">
+                <a class="quick-link" href="/admin/ask-data"><div class="ql-icon">📊</div><div class="ql-label">智能问数</div></a>
+                <a class="quick-link" href="/admin/opinion"><div class="ql-icon">📈</div><div class="ql-label">智慧舆情</div></a>
+                <a class="quick-link" href="/admin/screen"><div class="ql-icon">🖥️</div><div class="ql-label">数智大屏</div></a>
+                <a class="quick-link" href="/admin/conversation/list"><div class="ql-icon">💭</div><div class="ql-label">会话列表</div></a>
+                <a class="quick-link" href="/admin/scout/crawl"><div class="ql-icon">🔍</div><div class="ql-label">瞭望采集</div></a>
+                <a class="quick-link" href="/admin/settings"><div class="ql-icon">⚙️</div><div class="ql-label">系统设置</div></a>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>
+

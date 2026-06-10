@@ -1,0 +1,205 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }} - XHAgentOS</title>
+    <link rel="stylesheet" href="{{ static_url('css/base.css') }}">
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><div class="brand-icon">🛰</div><span class="brand-text">XHAgentOS</span></div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">概览</div>
+            <a href="/admin"><i>🏠</i><span>控制台</span></a><a href="/workspace"><i>💬</i><span>用户工作台</span></a>
+            <div class="nav-section">管理</div>
+            <a href="/admin/user/list"><i>👥</i><span>用户管理</span></a><a href="/admin/func/list"><i>⚙️</i><span>功能管理</span></a>
+            <a href="/admin/role/list"><i>🛡️</i><span>权限管理</span></a><a class="active" href="/admin/model/list"><i>🧠</i><span>模型引擎</span></a>
+            <div class="nav-section">数据</div>
+            <a href="/admin/scout/crawl"><i>🔍</i><span>瞭望管理</span></a><a href="/admin/scout/source/list"><i>📡</i><span>深度采集</span></a>
+            <a href="/admin/datawarehouse/list"><i>🗄️</i><span>数据仓库</span></a>
+            <div class="nav-section">智能</div>
+            <a href="/admin/digital_employee/list"><i>🤖</i><span>数字员工</span></a><a href="/admin/digital_employee/skills"><i>🔧</i><span>技能管理</span></a>
+            <a href="/admin/conversation/list"><i>💭</i><span>会话管理</span></a>
+            <div class="nav-section">分析</div>
+            <a href="/admin/ask-data"><i>📊</i><span>智能问数</span></a><a href="/admin/opinion"><i>📈</i><span>智慧舆情</span></a>
+            <a href="/admin/screen"><i>🖥️</i><span>数智大屏</span></a>
+            <div class="nav-section">系统</div>
+            <a href="/admin/interface/list"><i>🔗</i><span>接口管理</span></a><a href="/admin/settings"><i>⚙️</i><span>系统设置</span></a>
+        </nav>
+    </aside>
+    <main class="main-content">
+        <header class="top-header">
+            <div class="header-title">智能瞭望与智能问数一体化平台</div>
+            <div class="header-actions">
+                <span class="user-info"><span class="user-avatar">{{ username[:1] }}</span>{{ username }}</span>
+                <form method="post" action="/auth/logout" style="display:inline;">{% module xsrf_form_html() %}<button class="btn btn-outline btn-sm">退出</button></form>
+            </div>
+        </header>
+        <div class="page-content">
+            <div class="page-header">
+                <div><h1>🧠 模型引擎</h1><p>管理 AI 模型配置，支持 OpenAI 标准 API</p></div>
+                <button class="btn btn-primary" onclick="openModal('addModal')">+ 新增引擎</button>
+            </div>
+            <div class="grid-3" id="engineGrid">
+                {% module xsrf_form_html() %}
+            </div>
+            <div class="pagination" id="pagination"></div>
+        </div>
+    </main>
+</div>
+
+<!-- Add/Edit Modal -->
+<div id="engineModal" class="modal-overlay">
+    <div class="modal-box">
+        <div class="modal-header"><h3 id="engineModalTitle">新增引擎</h3><button class="modal-close" onclick="closeModal('engineModal')">×</button></div>
+        <form onsubmit="return saveEngine()">
+            <div class="modal-body">
+                <input type="hidden" name="id" id="eng_id">
+                <div class="form-group"><label>名称</label><input class="form-control" name="name" id="eng_name" required></div>
+                <div class="form-group"><label>编码</label><input class="form-control" name="code" id="eng_code" required></div>
+                <div class="form-group"><label>API Key</label><input class="form-control" name="api_key" id="eng_api_key" type="password" required></div>
+                <div class="form-group"><label>Base URL</label><input class="form-control" name="base_url" id="eng_base_url" value="https://api.openai.com/v1" required></div>
+                <div class="form-group"><label>模型名称</label><input class="form-control" name="model_name" id="eng_model_name" placeholder="gpt-4" required></div>
+                <div class="form-group"><label>描述</label><textarea class="form-control" name="description" id="eng_desc"></textarea></div>
+                <div class="flex gap-16">
+                    <div class="form-group"><label>默认引擎</label><select class="form-control" name="is_default" id="eng_default"><option value="0">否</option><option value="1">是</option></select></div>
+                    <div class="form-group"><label>Token 限额</label><input class="form-control" name="token_limit" id="eng_token_limit" type="number" value="1000000"></div>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-outline" onclick="closeModal('engineModal')">取消</button><button class="btn btn-primary">保存</button></div>
+        </form>
+    </div>
+</div>
+
+<!-- Test Chat Modal -->
+<div id="chatModal" class="modal-overlay">
+    <div class="modal-box" style="width:700px;">
+        <div class="modal-header"><h3 id="chatModalTitle">模型对话测试</h3><button class="modal-close" onclick="closeModal('chatModal')">×</button></div>
+        <div class="modal-body">
+            <div id="chatBox" style="height:300px;overflow-y:auto;background:#f8faff;border:1px solid var(--border-light);border-radius:8px;padding:16px;margin-bottom:12px;"></div>
+            <div class="flex gap-8">
+                <input class="form-control" id="chatInput" placeholder="输入消息..." onkeydown="if(event.key==='Enter')sendChat()">
+                <button class="btn btn-primary" onclick="sendChat()">发送</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{{ static_url('js/base.js') }}"></script>
+<script>
+var currentEngineId = 0;
+var currentPage = 1;
+var currentEditingId = null;
+
+function loadEngines(page) {
+    currentPage = page || 1;
+    api.get('/admin/model/list', {action:'list', page:currentPage, page_size:6}).then(function(r) {
+        if(r.status !== 'success') return;
+        var grid = document.getElementById('engineGrid');
+        grid.innerHTML = r.data.map(function(e) {
+            var defBadge = e.is_default ? '<span class="badge badge-blue" style="margin-left:8px;">默认</span>' : '';
+            var statusBadge = e.is_active ? '<span class="badge badge-green">启用</span>' : '<span class="badge badge-gray">禁用</span>';
+            var usedPct = Math.round((e.token_used||0) / (e.token_limit||1) * 100);
+            return '<div class="card"><div class="card-header"><h3>'+e.name+defBadge+'</h3><div>'+statusBadge+'</div></div>'+
+                '<p style="font-size:13px;color:var(--text-secondary);margin-bottom:8px;">'+ (e.description||'暂无描述') +'</p>'+
+                '<div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">模型：'+e.model_name+'<br>已用 Token：'+ (e.token_used||0) +' / '+e.token_limit+'</div>'+
+                '<div class="progress-bar mb-16"><div class="progress-fill blue" style="width:'+usedPct+'%"></div></div>'+
+                '<div class="flex gap-8">'+
+                '<button class="btn btn-primary btn-sm" onclick="editEngine('+e.id+')">编辑</button>'+
+                '<button class="btn btn-outline btn-sm" onclick="testChat('+e.id+',\''+e.name+'\')">测试</button>'+
+                '<button class="btn btn-danger btn-sm" onclick="deleteEngine('+e.id+')">删除</button>'+
+                '</div></div>';
+        }).join('');
+        
+        var totalPages = Math.ceil(r.total / r.page_size);
+        var p = document.getElementById('pagination');
+        p.innerHTML = '';
+        if(currentPage > 1) { var a1 = document.createElement('a'); a1.href='#'; a1.text='«'; a1.onclick=function(){loadEngines(currentPage-1);return false;}; p.appendChild(a1); }
+        var sp = document.createElement('span'); sp.className='active'; sp.textContent=currentPage; p.appendChild(sp);
+        if(currentPage < totalPages) { var a2 = document.createElement('a'); a2.href='#'; a2.text='»'; a2.onclick=function(){loadEngines(currentPage+1);return false;}; p.appendChild(a2); }
+    });
+}
+
+function saveEngine() {
+    var data = {
+        id: document.getElementById('eng_id').value,
+        name: document.getElementById('eng_name').value,
+        code: document.getElementById('eng_code').value,
+        api_key: document.getElementById('eng_api_key').value,
+        base_url: document.getElementById('eng_base_url').value,
+        model_name: document.getElementById('eng_model_name').value,
+        description: document.getElementById('eng_desc').value,
+        is_default: document.getElementById('eng_default').value,
+        token_limit: document.getElementById('eng_token_limit').value,
+    };
+    var action = data.id ? 'edit' : 'add';
+    data.action = action;
+    api.post('/admin/model/list', data).then(function(r) {
+        if(r.status === 'success') { toast(r.message,'success'); closeModal('engineModal'); loadEngines(); }
+        else toast(r.message,'error');
+    });
+    return false;
+}
+
+function editEngine(id) {
+    currentEditingId = id;
+    api.get('/admin/model/list', {action:'get', id:id, include_key:'1'}).then(function(r) {
+        if(r.status !== 'success') return;
+        document.getElementById('engineModalTitle').textContent = '编辑引擎';
+        document.getElementById('eng_id').value = r.data.id;
+        document.getElementById('eng_name').value = r.data.name;
+        document.getElementById('eng_code').value = r.data.code;
+        document.getElementById('eng_api_key').value = r.data.api_key;
+        document.getElementById('eng_base_url').value = r.data.base_url;
+        document.getElementById('eng_model_name').value = r.data.model_name;
+        document.getElementById('eng_desc').value = r.data.description || '';
+        document.getElementById('eng_default').value = r.data.is_default;
+        document.getElementById('eng_token_limit').value = r.data.token_limit;
+        openModal('engineModal');
+    });
+}
+
+function deleteEngine(id) {
+    if(!confirm('确定删除此引擎？')) return;
+    api.post('/admin/model/list', {action:'delete', id:id}).then(function(r) {
+        if(r.status==='success') { toast(r.message,'success'); loadEngines(); }
+        else toast(r.message,'error');
+    });
+}
+
+function testChat(id, name) {
+    currentEngineId = id;
+    document.getElementById('chatModalTitle').textContent = '测试对话 - ' + name;
+    document.getElementById('chatBox').innerHTML = '<div style="color:var(--text-muted);">开始测试对话...</div>';
+    openModal('chatModal');
+}
+
+function sendChat() {
+    var input = document.getElementById('chatInput');
+    var msg = input.value.trim();
+    if(!msg) return;
+    input.value = '';
+    var box = document.getElementById('chatBox');
+    box.innerHTML += '<div style="text-align:right;margin:8px 0;"><span style="background:var(--primary);color:#fff;padding:8px 14px;border-radius:12px 12px 4px 12px;display:inline-block;font-size:14px;">'+msg+'</span></div>';
+    
+    var es = new EventSource('/admin/model/chat?id='+currentEngineId+'&message='+encodeURIComponent(msg));
+    var replyDiv = document.createElement('div');
+    replyDiv.style.cssText = 'margin:8px 0;';
+    replyDiv.innerHTML = '<span style="background:#f0f5ff;color:var(--text-primary);padding:8px 14px;border-radius:12px 12px 12px 4px;display:inline-block;font-size:14px;"></span>';
+    box.appendChild(replyDiv);
+    var span = replyDiv.querySelector('span');
+    
+    es.onmessage = function(e) {
+        var data = JSON.parse(e.data);
+        if(data.content === '[END]') { es.close(); return; }
+        if(data.error) { span.textContent = '错误: ' + data.error; es.close(); return; }
+        span.textContent += data.content;
+    };
+    es.onerror = function() { es.close(); };
+}
+
+loadEngines(1);
+</script>
+</body>
+</html>

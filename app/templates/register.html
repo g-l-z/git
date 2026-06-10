@@ -1,0 +1,11 @@
+﻿<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>{{ title }} - XHAgentOS</title><link rel="stylesheet" href="{{ static_url('css/base.css') }}"></head>
+<body class="login-page"><div class="login-container">
+<div class="login-brand"><h1>🛰 XHAgentOS</h1><p>智能瞭望与智能问数一体化平台</p></div>
+<div class="login-form-wrap"><h2>创建账号</h2><p class="login-sub">注册新用户</p>
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% end %}
+<form method="post" action="/auth/register">{% module xsrf_form_html() %}
+<div class="form-group"><label>用户名</label><input class="form-control" type="text" name="username" placeholder="请输入用户名" required></div>
+<div class="form-group"><label>密码</label><input class="form-control" type="password" name="password" placeholder="请输入密码" required></div>
+<button type="submit" class="btn btn-primary w-full btn-lg" style="margin-top:8px;">注 册</button>
+<p class="mt-16 text-center" style="font-size:14px;color:var(--text-secondary);">已有账号？<a href="/">立即登录</a></p>
+</form></div></div></body></html>

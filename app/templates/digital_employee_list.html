@@ -1,0 +1,53 @@
+﻿<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>{{ title }} - XHAgentOS</title><link rel="stylesheet" href="{{ static_url('css/base.css') }}"><style>.emp-card{background:var(--bg-card);border:1px solid var(--border-light);border-radius:var(--radius-md);padding:20px;box-shadow:var(--shadow-sm);transition:all .2s;}.emp-card:hover{box-shadow:var(--shadow-md);transform:translateY(-2px);}.emp-avatar{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:12px;}</style></head>
+<body><div class="layout"><aside class="sidebar"><div class="sidebar-brand"><div class="brand-icon">🛰</div><span class="brand-text">XHAgentOS</span></div>
+<nav class="sidebar-nav">
+<div class="nav-section">概览</div><a href="/admin"><i>🏠</i><span>控制台</span></a><a href="/workspace"><i>💬</i><span>用户工作台</span></a>
+<div class="nav-section">管理</div><a href="/admin/user/list"><i>👥</i><span>用户管理</span></a><a href="/admin/func/list"><i>⚙️</i><span>功能管理</span></a>
+<a href="/admin/role/list"><i>🛡️</i><span>权限管理</span></a><a href="/admin/model/list"><i>🧠</i><span>模型引擎</span></a>
+<div class="nav-section">数据</div><a href="/admin/scout/crawl"><i>🔍</i><span>瞭望管理</span></a><a href="/admin/scout/source/list"><i>📡</i><span>深度采集</span></a>
+<a href="/admin/datawarehouse/list"><i>🗄️</i><span>数据仓库</span></a>
+<div class="nav-section">智能</div><a class="active" href="/admin/digital_employee/list"><i>🤖</i><span>数字员工</span></a><a href="/admin/digital_employee/skills"><i>🔧</i><span>技能管理</span></a>
+<a href="/admin/conversation/list"><i>💭</i><span>会话管理</span></a>
+<div class="nav-section">分析</div><a href="/admin/ask-data"><i>📊</i><span>智能问数</span></a><a href="/admin/opinion"><i>📈</i><span>智慧舆情</span></a>
+<a href="/admin/screen"><i>🖥️</i><span>数智大屏</span></a>
+<div class="nav-section">系统</div><a href="/admin/interface/list"><i>🔗</i><span>接口管理</span></a><a href="/admin/settings"><i>⚙️</i><span>系统设置</span></a>
+</nav></aside>
+<main class="main-content"><header class="top-header"><div class="header-title">智能瞭望与智能问数一体化平台</div>
+<div class="header-actions"><span class="user-info"><span class="user-avatar">{{ username[:1] }}</span>{{ username }}</span>
+<form method="post" action="/auth/logout" style="display:inline;">{% module xsrf_form_html() %}<button class="btn btn-outline btn-sm">退出</button></form></div></header>
+<div class="page-content">
+<div class="page-header"><div><h1>🤖 数字员工</h1><p>创建和管理 AI 数字员工，配置模型与技能</p></div><button class="btn btn-primary" onclick="openAddModal()">+ 新增员工</button></div>
+<div class="grid-3" id="employeeGrid">
+{% for emp in employees %}
+<div class="emp-card">
+<div class="emp-avatar" style="background:var(--primary-bg);color:var(--primary);">🤖</div>
+<h3 style="font-size:16px;font-weight:600;margin-bottom:4px;">{{ emp['name'] }}</h3>
+<p style="font-size:13px;color:var(--text-secondary);margin-bottom:8px;">{{ emp.get('description','') or '暂无描述' }}</p>
+<p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">模型：{{ emp.get('model_name','未配置') }}<br>状态：{% if emp['status'] %}<span class="badge badge-green">启用</span>{% else %}<span class="badge badge-gray">禁用</span>{% end %}</p>
+<div class="flex gap-8">
+<button class="btn btn-primary btn-sm" onclick="editEmployee({{ emp['id'] }})">编辑</button>
+<button class="btn btn-danger btn-sm" onclick="deleteEmployee({{ emp['id'] }})">删除</button>
+</div></div>{% end %}
+</div></div></main></div>
+
+<div id="empModal" class="modal-overlay"><div class="modal-box"><div class="modal-header"><h3 id="empModalTitle">新增员工</h3><button class="modal-close" onclick="closeModal('empModal')">×</button></div>
+<form onsubmit="return saveEmployee()"><div class="modal-body">
+<input type="hidden" name="id" id="emp_id">
+<div class="form-group"><label>名称</label><input class="form-control" name="name" id="emp_name" required></div>
+<div class="form-group"><label>模型引擎</label><select class="form-control" name="model_engine_id" id="emp_engine">
+{% for eng in model_engines %}<option value="{{ eng['id'] }}">{{ eng['name'] }}</option>{% end %}</select></div>
+<div class="form-group"><label>描述</label><textarea class="form-control" name="description" id="emp_desc"></textarea></div>
+<div class="form-group"><label>欢迎语</label><textarea class="form-control" name="welcome_message" id="emp_welcome" placeholder="您好！我是数字员工，很高兴为您服务！"></textarea></div>
+<div class="form-group"><label>绑定技能</label><div id="skillCheckboxes">{% for sk in skills %}<label style="display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px;cursor:pointer;"><input type="checkbox" name="skill_ids" value="{{ sk['id'] }}" style="width:16px;height:16px;accent-color:var(--primary);"> {{ sk['name'] }}</label>{% end %}</div></div>
+</div><div class="modal-footer"><button type="button" class="btn btn-outline" onclick="closeModal('empModal')">取消</button><button class="btn btn-primary">保存</button></div></form></div></div>
+
+<script src="{{ static_url('js/base.js') }}"></script>
+<script>
+var employees = {% raw employees_json %};
+function openAddModal(){document.getElementById('empModalTitle').textContent='新增员工';document.getElementById('emp_id').value='';document.getElementById('emp_name').value='';document.getElementById('emp_desc').value='';document.getElementById('emp_welcome').value='';document.querySelectorAll('#skillCheckboxes input').forEach(function(c){c.checked=false;});openModal('empModal');}
+function saveEmployee(){var form=document.getElementById('empModal').querySelector('form');var data={action:document.getElementById('emp_id').value?'edit':'add'};var fd=new FormData(form);fd.forEach(function(v,k){if(k!=='skill_ids')data[k]=v;});var sids=[];document.querySelectorAll('#skillCheckboxes input:checked').forEach(function(c){sids.push(c.value);});data.skill_ids=sids.join(',');api.post('/admin/digital_employee/list',data).then(function(r){if(r.status==='success'){toast(r.message,'success');setTimeout(function(){location.reload();},800);}else toast(r.message,'error');});return false;}
+function editEmployee(id){var emp=employees.find(function(e){return e.id==id;});if(!emp)return;document.getElementById('empModalTitle').textContent='编辑员工';document.getElementById('emp_id').value=emp.id;document.getElementById('emp_name').value=emp.name;document.getElementById('emp_engine').value=emp.model_engine_id;document.getElementById('emp_desc').value=emp.description||'';document.getElementById('emp_welcome').value=emp.welcome_message||'';api.get('/admin/digital_employee/list',{get_skills:'1',employee_id:emp.id}).then(function(r){document.querySelectorAll('#skillCheckboxes input').forEach(function(c){c.checked=r.data&&r.data.indexOf(parseInt(c.value))!==-1;});});openModal('empModal');}
+function deleteEmployee(id){if(!confirm('确定删除？'))return;api.post('/admin/digital_employee/list',{action:'delete',id:id}).then(function(r){if(r.status==='success'){toast(r.message,'success');setTimeout(function(){location.reload();},800);}else toast(r.message,'error');});}
+</script>
+</body></html>
+

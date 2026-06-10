@@ -1,0 +1,47 @@
+﻿<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>{{ title }} - XHAgentOS</title><link rel="stylesheet" href="{{ static_url('css/base.css') }}"></head>
+<body><div class="layout"><aside class="sidebar"><div class="sidebar-brand"><div class="brand-icon">🛰</div><span class="brand-text">XHAgentOS</span></div>
+<nav class="sidebar-nav">
+<div class="nav-section">概览</div><a href="/admin"><i>🏠</i><span>控制台</span></a><a href="/workspace"><i>💬</i><span>用户工作台</span></a>
+<div class="nav-section">管理</div><a href="/admin/user/list"><i>👥</i><span>用户管理</span></a><a href="/admin/func/list"><i>⚙️</i><span>功能管理</span></a>
+<a href="/admin/role/list"><i>🛡️</i><span>权限管理</span></a><a href="/admin/model/list"><i>🧠</i><span>模型引擎</span></a>
+<div class="nav-section">数据</div><a href="/admin/scout/crawl"><i>🔍</i><span>瞭望管理</span></a><a href="/admin/scout/source/list"><i>📡</i><span>深度采集</span></a>
+<a href="/admin/datawarehouse/list"><i>🗄️</i><span>数据仓库</span></a>
+<div class="nav-section">智能</div><a href="/admin/digital_employee/list"><i>🤖</i><span>数字员工</span></a><a href="/admin/digital_employee/skills"><i>🔧</i><span>技能管理</span></a>
+<a href="/admin/conversation/list"><i>💭</i><span>会话管理</span></a>
+<div class="nav-section">分析</div><a href="/admin/opinion"><i>📈</i><span>智慧舆情</span></a><a href="/admin/screen"><i>🖥️</i><span>数智大屏</span></a>
+<a href="/admin/ask-data"><i>📊</i><span>智能问数</span></a>
+<div class="nav-section">系统</div><a class="active" href="/admin/interface/list"><i>🔗</i><span>接口管理</span></a><a href="/admin/settings"><i>⚙️</i><span>系统设置</span></a>
+</nav></aside>
+<main class="main-content"><header class="top-header"><div class="header-title">智能瞭望与智能问数一体化平台</div>
+<div class="header-actions"><span class="user-info"><span class="user-avatar">{{ username[:1] }}</span>{{ username }}</span>
+<form method="post" action="/auth/logout" style="display:inline;">{% module xsrf_form_html() %}<button class="btn btn-outline btn-sm">退出</button></form></div></header>
+<div class="page-content">
+<div class="page-header"><div><h1>🔗 接口管理</h1><p>管理系统 API 接口注册信息</p></div><button class="btn btn-primary" onclick="openAddModal()">+ 新增接口</button></div>
+<div class="table-container"><table><thead><tr><th>名称</th><th>路径</th><th>方法</th><th>负责人</th><th>状态</th><th style="width:100px;">操作</th></tr></thead>
+<tbody>{% for ep in endpoints %}
+<tr><td><strong>{{ ep['name'] }}</strong></td><td><code style="background:var(--primary-bg);padding:2px 6px;border-radius:4px;font-size:12px;">{{ ep['path'] }}</code></td>
+<td><span class="badge badge-blue">{{ ep['method'] }}</span></td><td>{{ ep.get('owner','') }}</td>
+<td><span class="badge {% if ep['status'] %}badge-green{% else %}badge-gray{% end %}">{{ '启用' if ep['status'] else '禁用' }}</span></td>
+<td><button class="btn btn-primary btn-sm" onclick="editEndpoint({{ ep['id'] }})">编辑</button></td></tr>
+{% end %}</tbody></table></div></div></main></div>
+
+<div id="epModal" class="modal-overlay"><div class="modal-box"><div class="modal-header"><h3 id="epModalTitle">接口配置</h3><button class="modal-close" onclick="closeModal('epModal')">×</button></div>
+<form onsubmit="return saveEndpoint()"><div class="modal-body"><input type="hidden" name="id" id="ep_id">
+<div class="form-group"><label>名称</label><input class="form-control" name="name" id="ep_name" required></div>
+<div class="form-group"><label>路径</label><input class="form-control" name="path" id="ep_path" required></div>
+<div class="flex gap-16"><div class="form-group"><label>方法</label><select class="form-control" name="method" id="ep_method"><option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option></select></div>
+<div class="form-group"><label>状态</label><select class="form-control" name="status" id="ep_status"><option value="1">启用</option><option value="0">禁用</option></select></div></div>
+<div class="form-group"><label>负责人</label><input class="form-control" name="owner" id="ep_owner"></div>
+<div class="form-group"><label>描述</label><textarea class="form-control" name="description" id="ep_desc"></textarea></div>
+</div><div class="modal-footer"><button type="button" class="btn btn-outline" onclick="closeModal('epModal')">取消</button><button class="btn btn-primary">保存</button></div></form></div></div>
+
+<script src="{{ static_url('js/base.js') }}"></script>
+<script>
+var endpoints = {% raw endpoints_json %};
+function openAddModal(){document.getElementById('epModalTitle').textContent='新增接口';['ep_id','ep_name','ep_path','ep_owner','ep_desc'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('ep_method').value='GET';document.getElementById('ep_status').value='1';openModal('epModal');}
+function saveEndpoint(){var id=document.getElementById('ep_id').value;var data={id:id,name:document.getElementById('ep_name').value,path:document.getElementById('ep_path').value,method:document.getElementById('ep_method').value,owner:document.getElementById('ep_owner').value,status:document.getElementById('ep_status').value,description:document.getElementById('ep_desc').value};api.post('/admin/interface/list',data).then(function(r){if(r.status==='success'){toast(r.message,'success');closeModal('epModal');setTimeout(function(){location.reload();},800);}else toast(r.message,'error');});return false;}
+function editEndpoint(id){var ep=endpoints.find(function(e){return e.id==id;});if(!ep)return;document.getElementById('epModalTitle').textContent='编辑接口';document.getElementById('ep_id').value=ep.id;document.getElementById('ep_name').value=ep.name;document.getElementById('ep_path').value=ep.path;document.getElementById('ep_method').value=ep.method;document.getElementById('ep_owner').value=ep.owner;document.getElementById('ep_status').value=ep.status;document.getElementById('ep_desc').value=ep.description;openModal('epModal');}
+</script>
+</body></html>
+
+

@@ -1,0 +1,240 @@
+﻿<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>{{ title }} - XHAgentOS</title>
+<link rel="stylesheet" href="{{ static_url('css/base.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts-gl@2.0.9/dist/echarts-gl.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts-wordcloud@2.1.0/dist/echarts-wordcloud.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#000a1a;font-family:'Microsoft YaHei',sans-serif;color:#fff;overflow-x:hidden;}
+.screen-wrap{width:100%;min-height:100vh;background:radial-gradient(ellipse at center,#001a3a 0%,#000a1a 70%,#000 100%);}
+.screen-header{padding:20px 40px;text-align:center;border-bottom:1px solid rgba(0,150,255,0.15);background:linear-gradient(180deg,rgba(0,20,60,0.9) 0%,transparent 100%);}
+.screen-header h1{font-size:32px;font-weight:700;background:linear-gradient(90deg,#4fc3f7,#29b6f6,#0288d1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:6px;}
+.screen-header .sub{font-size:13px;color:rgba(255,255,255,0.4);letter-spacing:3px;margin-top:4px;}
+.screen-body{padding:20px 24px;}
+.top-metrics{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:20px;}
+.metric-box{background:rgba(0,100,255,0.08);border:1px solid rgba(0,150,255,0.2);border-radius:10px;padding:16px;text-align:center;transition:all .3s;}
+.metric-box:hover{background:rgba(0,100,255,0.15);border-color:rgba(0,150,255,0.4);transform:translateY(-2px);}
+.metric-box .label{font-size:12px;color:rgba(255,255,255,0.5);letter-spacing:1px;}
+.metric-box .value{font-size:32px;font-weight:800;margin-top:4px;background:linear-gradient(180deg,#fff,#64b5f6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.metric-box .glow{position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle,rgba(0,150,255,0.05) 0%,transparent 70%);pointer-events:none;}
+.middle-row{display:grid;grid-template-columns:1.1fr 2.5fr 1.1fr;gap:16px;margin-bottom:20px;}
+.panel{background:rgba(0,60,150,0.08);border:1px solid rgba(0,150,255,0.15);border-radius:12px;padding:16px;}
+.panel .panel-title{font-size:14px;font-weight:600;color:rgba(255,255,255,0.7);margin-bottom:12px;display:flex;align-items:center;gap:8px;letter-spacing:1px;}
+.panel .panel-title .dot{width:4px;height:14px;background:#29b6f6;border-radius:2px;display:inline-block;}
+#globeChart{width:100%;height:560px;}
+#wordCloudChart{width:100%;height:280px;}
+#trendChart{width:100%;height:200px;}
+#distChart{width:100%;height:200px;}
+.bottom-row{display:grid;grid-template-columns:1.3fr 0.7fr;gap:16px;}
+.activity-list li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:13px;color:rgba(255,255,255,0.6);}
+.pulse-dot{width:8px;height:8px;border-radius:50%;background:#4caf50;display:inline-block;animation:pulse 2s infinite;margin-right:6px;}
+@keyframes pulse{0%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(1.3)}100%{opacity:1;transform:scale(1)}}
+.status-bar{display:flex;gap:20px;font-size:12px;color:rgba(255,255,255,0.4);padding:12px 0;border-top:1px solid rgba(0,150,255,0.1);margin-top:12px;}
+@media(max-width:1200px){.top-metrics{grid-template-columns:repeat(3,1fr);}.middle-row{grid-template-columns:1fr;}.bottom-row{grid-template-columns:1fr;}}
+@media(max-width:768px){.top-metrics{grid-template-columns:repeat(2,1fr);}.screen-header h1{font-size:22px;}}
+</style></head>
+<body><div class="screen-wrap"><div class="screen-header">
+<h1>🛰 数智全景驾驶舱</h1>
+<div class="sub">DIGITAL INTELLIGENCE COMMAND CENTER · 实时数据监控</div></div>
+<div class="screen-body">
+<div class="top-metrics">
+<div class="metric-box"><div class="glow"></div><div class="label">用户总数</div><div class="value" id="mUsers">0</div></div>
+<div class="metric-box"><div class="glow"></div><div class="label">会话数量</div><div class="value" id="mConversations">0</div></div>
+<div class="metric-box"><div class="glow"></div><div class="label">消息总数</div><div class="value" id="mMessages">0</div></div>
+<div class="metric-box"><div class="glow"></div><div class="label">数字员工</div><div class="value" id="mEmployees">0</div></div>
+<div class="metric-box"><div class="glow"></div><div class="label">数据仓库</div><div class="value" id="mWarehouse">0</div></div>
+<div class="metric-box"><div class="glow"></div><div class="label">模型引擎</div><div class="value" id="mEngines">0</div></div>
+</div>
+<div class="middle-row">
+<div class="panel">
+<div class="panel-title"><span class="dot"></span>舆情风险</div>
+<div style="font-size:36px;font-weight:800;margin:8px 0;background:linear-gradient(90deg,#ff6b6b,#ffd43b,#4caf50);-webkit-background-clip:text;-webkit-text-fill-color:transparent;" id="riskScore">0</div>
+<div style="font-size:14px;color:rgba(255,255,255,0.5);">风险等级：<span id="riskLevel">无</span></div>
+<div class="status-bar"><span><span class="pulse-dot"></span>系统运行中</span><span>🌐 数据实时更新</span></div>
+</div>
+<div class="panel">
+<div class="panel-title"><span class="dot"></span><span>🌍 全球数据分布</span></div>
+<div id="globeChart"></div>
+</div>
+<div class="panel">
+<div class="panel-title"><span class="dot"></span>词云分析</div>
+<div id="wordCloudChart"></div>
+</div>
+</div>
+<div class="bottom-row">
+<div class="panel">
+<div class="panel-title"><span class="dot"></span><span>📈 消息趋势（近7天）</span></div>
+<div id="trendChart"></div>
+</div>
+<div class="panel">
+<div class="panel-title"><span class="dot"></span><span>📊 数据分布</span></div>
+<div id="distChart"></div>
+</div>
+</div>
+<div class="status-bar" style="justify-content:space-between;">
+<span>系统状态：<span class="pulse-dot"></span>运行正常</span>
+<span>数据更新时间：<span id="updateTime">--</span></span>
+</div>
+</div></div>
+<script>
+var globeChart, wordCloudChart, trendChart, distChart;
+function initCharts() {
+  globeChart = echarts.init(document.getElementById("globeChart"));
+  wordCloudChart = echarts.init(document.getElementById("wordCloudChart"));
+  trendChart = echarts.init(document.getElementById("trendChart"));
+  distChart = echarts.init(document.getElementById("distChart"));
+}
+var cityData = [
+  {name:"北京",lon:116.4,lat:39.9},{name:"上海",lon:121.47,lat:31.23},{name:"广州",lon:113.27,lat:23.13},
+  {name:"深圳",lon:114.07,lat:22.55},{name:"成都",lon:104.07,lat:30.67},{name:"杭州",lon:120.15,lat:30.28},
+  {name:"南京",lon:118.78,lat:32.07},{name:"重庆",lon:106.55,lat:29.57},{name:"西安",lon:108.93,lat:34.27},
+  {name:"武汉",lon:114.3,lat:30.58},{name:"天津",lon:117.2,lat:39.13},{name:"苏州",lon:120.58,lat:31.3},
+  {name:"长沙",lon:112.97,lat:28.23},{name:"郑州",lon:113.62,lat:34.75},{name:"青岛",lon:120.38,lat:36.07},
+  {name:"昆明",lon:102.72,lat:25.05},{name:"香港",lon:114.17,lat:22.3},{name:"台北",lon:121.5,lat:25.05},
+  {name:"拉萨",lon:91.13,lat:29.65},{name:"乌鲁木齐",lon:87.62,lat:43.82},{name:"哈尔滨",lon:126.63,lat:45.75},
+  {name:"沈阳",lon:123.43,lat:41.8},{name:"厦门",lon:118.08,lat:24.48},{name:"福州",lon:119.3,lat:26.08},
+  {name:"海口",lon:110.35,lat:20.02}
+];
+function renderGlobe() {
+  if(!globeChart) return;
+  try {
+    globeChart.setOption({
+      backgroundColor:"transparent",
+      globe:{
+        globeRadius:80,
+        shading:"color",
+        baseColor:"#0d47a1",
+        atmosphere:{
+          show:true,
+          color:"#4fc3f7",
+          offset:[0,0,0],
+          distance:15
+        },
+        light:{
+          main:{intensity:2,alpha:30,beta:40},
+          ambient:{intensity:0.6}
+        },
+        viewControl:{
+          autoRotate:true,
+          autoRotateSpeed:0.8,
+          distance:160,
+          minDistance:100,
+          maxDistance:300,
+          center:[0,0,0],
+          alpha:30,
+          beta:0
+        }
+      },
+      series:[{
+        type:"scatter3D",
+        coordinateSystem:"globe",
+        data:cityData.map(function(d){ return {value:[d.lon, d.lat, 0], name:d.name}; }),
+        symbol:"circle",
+        symbolSize:12,
+        itemStyle:{color:"#4fc3f7",opacity:0.9,borderWidth:2,borderColor:"#fff"},
+        label:{
+          show:true,
+          formatter:function(p){return p.data.name||"";},
+          color:"#fff",
+          fontSize:11,
+          distance:20,
+          textBorderColor:"rgba(0,0,0,0.6)",
+          textBorderWidth:2
+        },
+        emphasis:{
+          label:{fontSize:16,fontWeight:"bold",color:"#ffd54f"},
+          itemStyle:{color:"#ffd54f",borderWidth:3}
+        }
+      },{
+        type:"lines3D",
+        coordinateSystem:"globe",
+        effect:{show:true,trailWidth:2,trailLength:0.3,trailColor:"#4fc3f7",trailOpacity:0.6},
+        data:cityData.slice(0,10).map(function(d,i){
+          var next = cityData[(i+1)%cityData.length];
+          return {coords:[[d.lon,d.lat],[next.lon,next.lat]]};
+        }),
+        lineStyle:{color:"rgba(79,195,247,0.2)",width:1,opacity:0.2,curveness:0.3}
+      }]
+    });
+  } catch(e) { console.error("Globe error:",e); }
+}
+function renderWordCloud(data) {
+  if(!wordCloudChart) return;
+  var items = (data && data.length>0) ? data : [
+    {name:"数据",value:80},{name:"分析",value:70},{name:"智能",value:65},{name:"平台",value:60},{name:"系统",value:55},
+    {name:"用户",value:50},{name:"管理",value:45},{name:"模型",value:40},{name:"引擎",value:35},{name:"会话",value:30}
+  ];
+  wordCloudChart.setOption({
+    backgroundColor:"transparent",
+    series:[{type:"wordCloud",gridSize:8,sizeRange:[12,40],rotationRange:[-30,30],shape:"circle",
+      textStyle:{color:function(){return ["#4fc3f7","#29b6f6","#0288d1","#81d4fa","#ffd54f","#ff8a65"][Math.floor(Math.random()*6)];},fontFamily:"Microsoft YaHei"},
+      data:items
+    }]
+  });
+}
+function renderTrend(data) {
+  if(!trendChart) return;
+  var days=[],counts=[];
+  if(data && data.length>0){ data.forEach(function(d){days.push(d.day);counts.push(d.count);}); }
+  else { days=["Day1","Day2","Day3","Day4","Day5","Day6","Day7"]; counts=[0,0,0,0,0,0,0]; }
+  trendChart.setOption({
+    backgroundColor:"transparent",grid:{left:"3%",right:"3%",top:"10%",bottom:"15%",containLabel:true},
+    xAxis:{type:"category",data:days,axisLabel:{color:"rgba(255,255,255,0.4)",fontSize:10,rotate:30},axisLine:{lineStyle:{color:"rgba(255,255,255,0.1)"}}},
+    yAxis:{type:"value",splitLine:{lineStyle:{color:"rgba(255,255,255,0.05)"}},axisLabel:{color:"rgba(255,255,255,0.4)",fontSize:10}},
+    series:[{type:"line",data:counts,smooth:true,symbol:"circle",symbolSize:6,
+      lineStyle:{width:2,color:"#4fc3f7",shadowBlur:10,shadowColor:"rgba(79,195,247,0.3)"},
+      areaStyle:{color:{type:"linear",x:0,y:0,x2:0,y2:1,colorStops:[{offset:0,color:"rgba(79,195,247,0.3)"},{offset:1,color:"rgba(79,195,247,0)"}]}},
+      itemStyle:{color:"#4fc3f7"}}]
+  });
+}
+function renderDist(data) {
+  if(!distChart) return;
+  var names=[],values=[];
+  var items = data || [{name:"用户",value:0},{name:"会话",value:0},{name:"消息",value:0},{name:"员工",value:0},{name:"仓库",value:0},{name:"引擎",value:0}];
+  items.forEach(function(d){names.push(d.name);values.push(d.value);});
+  distChart.setOption({
+    backgroundColor:"transparent",grid:{left:"5%",right:"5%",top:"10%",bottom:"15%",containLabel:true},
+    xAxis:{type:"category",data:names,axisLabel:{color:"rgba(255,255,255,0.5)",fontSize:10,rotate:30},axisLine:{lineStyle:{color:"rgba(255,255,255,0.1)"}}},
+    yAxis:{type:"value",splitLine:{lineStyle:{color:"rgba(255,255,255,0.05)"}},axisLabel:{color:"rgba(255,255,255,0.4)",fontSize:9}},
+    series:[{type:"bar",data:values,
+      itemStyle:{color:{type:"linear",x:0,y:0,x:1,y:0,colorStops:[{offset:0,color:"#4fc3f7"},{offset:1,color:"#0288d1"}]},borderRadius:[4,4,0,0]},
+      barWidth:"50%",label:{show:true,position:"top",color:"rgba(255,255,255,0.6)",fontSize:10}}]
+  });
+}
+function animateNumber(id,target){
+  var el=document.getElementById(id);if(!el)return;
+  var cur=parseInt(el.textContent)||0;if(cur===target)return;
+  var step=Math.ceil(Math.abs(target-cur)/20);
+  var t=setInterval(function(){cur=parseInt(el.textContent)||0;if(cur<target)el.textContent=Math.min(cur+step,target);else if(cur>target)el.textContent=Math.max(cur-step,target);else clearInterval(t);},30);
+}
+function loadData(){
+  var xhr=new XMLHttpRequest();
+  xhr.open("GET","/admin/screen?data=1",true);
+  xhr.onload=function(){
+    try{
+      var r=JSON.parse(xhr.responseText);if(!r)return;
+      var c=r.counts||{};
+      animateNumber("mUsers",c.users||0);animateNumber("mConversations",c.conversations||0);
+      animateNumber("mMessages",c.messages||0);animateNumber("mEmployees",c.employees||0);
+      animateNumber("mWarehouse",c.warehouse||0);animateNumber("mEngines",c.engines||0);
+      var op=r.opinion||{};var le=document.getElementById("riskLevel");var se=document.getElementById("riskScore");
+      if(op.level){le.textContent=op.level;le.style.color=op.level==="高"?"#ff6b6b":op.level==="中"?"#ffd43b":"#4caf50";}
+      if(op.score)se.textContent=op.score;
+      renderWordCloud(r.word_cloud);renderTrend(r.messages_trend);renderDist(r.table_stats);
+      document.getElementById("updateTime").textContent=new Date().toLocaleTimeString();
+    }catch(e){console.error("Data error:",e);}
+  };
+  xhr.send();
+}
+initCharts();
+renderGlobe();
+loadData();
+setInterval(loadData,15000);
+window.addEventListener("resize",function(){
+  if(globeChart)globeChart.resize();
+  if(wordCloudChart)wordCloudChart.resize();
+  if(trendChart)trendChart.resize();
+  if(distChart)distChart.resize();
+});
+</script>
+</body></html>

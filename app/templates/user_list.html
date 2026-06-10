@@ -1,0 +1,190 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }} - XHAgentOS</title>
+    <link rel="stylesheet" href="{{ static_url('css/base.css') }}">
+    <style>
+        .role-select { padding:4px 8px;border:1px solid var(--border-input);border-radius:4px;font-size:13px; }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><div class="brand-icon">🛰</div><span class="brand-text">XHAgentOS</span></div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">概览</div>
+            <a href="/admin"><i>🏠</i><span>控制台</span></a>
+            <a href="/workspace"><i>💬</i><span>用户工作台</span></a>
+            <div class="nav-section">管理</div>
+            <a class="active" href="/admin/user/list"><i>👥</i><span>用户管理</span></a>
+            <a href="/admin/func/list"><i>⚙️</i><span>功能管理</span></a>
+            <a href="/admin/role/list"><i>🛡️</i><span>权限管理</span></a>
+            <a href="/admin/model/list"><i>🧠</i><span>模型引擎</span></a>
+            <div class="nav-section">数据</div>
+            <a href="/admin/scout/crawl"><i>🔍</i><span>瞭望管理</span></a>
+            <a href="/admin/scout/source/list"><i>📡</i><span>深度采集</span></a>
+            <a href="/admin/datawarehouse/list"><i>🗄️</i><span>数据仓库</span></a>
+            <div class="nav-section">智能</div>
+            <a href="/admin/digital_employee/list"><i>🤖</i><span>数字员工</span></a>
+            <a href="/admin/digital_employee/skills"><i>🔧</i><span>技能管理</span></a>
+            <a href="/admin/conversation/list"><i>💭</i><span>会话管理</span></a>
+            <div class="nav-section">分析</div>
+            <a href="/admin/ask-data"><i>📊</i><span>智能问数</span></a>
+            <a href="/admin/opinion"><i>📈</i><span>智慧舆情</span></a>
+            <a href="/admin/screen"><i>🖥️</i><span>数智大屏</span></a>
+            <div class="nav-section">系统</div>
+            <a href="/admin/interface/list"><i>🔗</i><span>接口管理</span></a>
+            <a href="/admin/settings"><i>⚙️</i><span>系统设置</span></a>
+        </nav>
+    </aside>
+    <main class="main-content">
+        <header class="top-header">
+            <div class="header-title">智能瞭望与智能问数一体化平台</div>
+            <div class="header-actions">
+                <span class="user-info"><span class="user-avatar">{{ username[:1] }}</span>{{ username }}</span>
+                <form method="post" action="/auth/logout" style="display:inline;">{% module xsrf_form_html() %}<button class="btn btn-outline btn-sm">退出</button></form>
+            </div>
+        </header>
+        <div class="page-content">
+            <div class="page-header">
+                <div><h1>👥 用户管理</h1><p>管理系统用户账号与角色分配</p></div>
+                <div class="flex gap-8">
+                    <form class="search-bar" method="get" action="/admin/user/list">
+                        <input type="text" name="keyword" placeholder="搜索用户名..." value="{{ keyword }}">
+                        <button class="btn btn-primary btn-sm" type="submit">搜索</button>
+                    </form>
+                    <button class="btn btn-primary" onclick="openModal('addModal')">+ 新增用户</button>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr><th>ID</th><th>用户名</th><th>角色</th><th>创建时间</th><th style="width:200px;">操作</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                        <tr>
+                            <td>{{ user['id'] }}</td>
+                            <td><strong>{{ user['username'] }}</strong></td>
+                            <td>
+                                <select class="role-select" onchange="setRole({{ user['id'] }}, this.value)">
+                                    {% for role in roles %}
+                                    <option value="{{ role['id'] }}" {% if user['role_id'] == role['id'] %}selected{% end %}>{{ role['name'] }}</option>
+                                    {% end %}
+                                </select>
+                            </td>
+                            <td>{{ user['created_at'] }}</td>
+                            <td>
+                                <button class="btn btn-primary btn-sm" onclick="editUser({{ user['id'] }}, '{{ user['username'] }}')">修改密码</button>
+                                {% if user['id'] != 1 %}
+                                <button class="btn btn-danger btn-sm" onclick="deleteUser({{ user['id'] }})">删除</button>
+                                {% end %}
+                            </td>
+                        </tr>
+                        {% end %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="pagination">
+                {% if page > 1 %}
+                <a href="?page={{ page-1 }}&keyword={{ keyword }}">«</a>
+                {% else %}
+                <span class="disabled">«</span>
+                {% end %}
+                <span class="active">{{ page }}</span>
+                {% if page < total_pages %}
+                <a href="?page={{ page+1 }}&keyword={{ keyword }}">»</a>
+                {% else %}
+                <span class="disabled">»</span>
+                {% end %}
+                <span style="font-size:13px;color:var(--text-muted);margin-left:8px;">共 {{ total }} 条</span>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Add Modal -->
+<div id="addModal" class="modal-overlay">
+    <div class="modal-box">
+        <div class="modal-header"><h3>新增用户</h3><button class="modal-close" onclick="closeModal('addModal')">×</button></div>
+        <form onsubmit="return addUser(this)">
+            <div class="modal-body">
+                <div class="form-group"><label>用户名</label><input class="form-control" name="username" required></div>
+                <div class="form-group"><label>密码</label><input class="form-control" type="password" name="password" required></div>
+                <div class="form-group"><label>角色</label>
+                    <select class="form-control" name="role_id">
+                        {% for role in roles %}
+                        <option value="{{ role['id'] }}" {% if role['code']=='user' %}selected{% end %}>{{ role['name'] }}</option>
+                        {% end %}
+                    </select>
+                </div>
+                <input type="hidden" name="action" value="add">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="closeModal('addModal')">取消</button>
+                <button type="submit" class="btn btn-primary">确认创建</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div id="editModal" class="modal-overlay">
+    <div class="modal-box">
+        <div class="modal-header"><h3>修改密码</h3><button class="modal-close" onclick="closeModal('editModal')">×</button></div>
+        <form onsubmit="return editUserSubmit(this)">
+            <div class="modal-body">
+                <div class="form-group"><label>用户名</label><input class="form-control" id="edit_username" disabled></div>
+                <div class="form-group"><label>新密码</label><input class="form-control" type="password" name="password" required></div>
+                <input type="hidden" name="id" id="edit_id">
+                <input type="hidden" name="action" value="edit">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="closeModal('editModal')">取消</button>
+                <button type="submit" class="btn btn-primary">确认修改</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="{{ static_url('js/base.js') }}"></script>
+<script>
+function addUser(form) {
+    api.post('/admin/user/list', formToJSON(form)).then(function(r) {
+        if(r.status === 'success') { toast(r.message, 'success'); setTimeout(function(){ location.reload(); }, 800); }
+        else { toast(r.message, 'error'); }
+    });
+    return false;
+}
+function editUser(id, name) {
+    document.getElementById('edit_id').value = id;
+    document.getElementById('edit_username').value = name;
+    openModal('editModal');
+}
+function editUserSubmit(form) {
+    api.post('/admin/user/list', formToJSON(form)).then(function(r) {
+        if(r.status === 'success') { toast(r.message, 'success'); setTimeout(function(){ location.reload(); }, 800); }
+        else { toast(r.message, 'error'); }
+    });
+    return false;
+}
+function deleteUser(id) {
+    if(!confirm('确定要删除此用户吗？')) return;
+    api.post('/admin/user/list', { action:'delete', id:id }).then(function(r) {
+        if(r.status === 'success') { toast(r.message, 'success'); setTimeout(function(){ location.reload(); }, 800); }
+        else { toast(r.message, 'error'); }
+    });
+}
+function setRole(userId, roleId) {
+    api.post('/admin/user/list', { action:'set_role', id:userId, role_id:roleId }).then(function(r) {
+        if(r.status === 'success') toast(r.message, 'success');
+        else toast(r.message, 'error');
+    });
+}
+</script>
+</body>
+</html>

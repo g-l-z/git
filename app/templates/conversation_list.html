@@ -1,0 +1,43 @@
+﻿<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>{{ title }} - XHAgentOS</title><link rel="stylesheet" href="{{ static_url('css/base.css') }}"></head>
+<body><div class="layout"><aside class="sidebar"><div class="sidebar-brand"><div class="brand-icon">🛰</div><span class="brand-text">XHAgentOS</span></div><nav class="sidebar-nav">
+<div class="nav-section">概览</div><a href="/admin"><i>🏠</i><span>控制台</span></a><a href="/workspace"><i>💬</i><span>用户工作台</span></a>
+<div class="nav-section">管理</div><a href="/admin/user/list"><i>👥</i><span>用户管理</span></a><a href="/admin/func/list"><i>⚙️</i><span>功能管理</span></a><a href="/admin/role/list"><i>🛡️</i><span>权限管理</span></a><a href="/admin/model/list"><i>🧠</i><span>模型引擎</span></a>
+<div class="nav-section">数据</div><a href="/admin/scout/crawl"><i>🔍</i><span>瞭望管理</span></a><a href="/admin/scout/source/list"><i>📡</i><span>深度采集</span></a><a href="/admin/datawarehouse/list"><i>🗄️</i><span>数据仓库</span></a>
+<div class="nav-section">智能</div><a href="/admin/digital_employee/list"><i>🤖</i><span>数字员工</span></a><a href="/admin/digital_employee/skills"><i>🔧</i><span>技能管理</span></a><a class="active" href="/admin/conversation/list"><i>💭</i><span>会话管理</span></a>
+<div class="nav-section">分析</div><a href="/admin/ask-data"><i>📊</i><span>智能问数</span></a><a href="/admin/opinion"><i>📈</i><span>智慧舆情</span></a><a href="/admin/screen"><i>🖥️</i><span>数智大屏</span></a>
+<div class="nav-section">系统</div><a href="/admin/interface/list"><i>🔗</i><span>接口管理</span></a><a href="/admin/settings"><i>⚙️</i><span>系统设置</span></a>
+</nav></aside>
+<main class="main-content"><header class="top-header"><div class="header-title">智能瞭望与智能问数一体化平台</div>
+<div class="header-actions"><span class="user-info"><span class="user-avatar">{{ username[:1] }}</span>{{ username }}</span>
+<form method="post" action="/auth/logout" style="display:inline;">{% module xsrf_form_html() %}<button class="btn btn-outline btn-sm">退出</button></form></div></header>
+<div class="page-content">
+<div class="page-header"><div><h1>💭 会话管理</h1><p>管理所有聊天会话与群组</p></div><button class="btn btn-primary" onclick="openAddModal()">+ 新建会话</button></div>
+<div class="grid-3" id="convGrid">
+{% for conv in conversations %}
+<div class="card" style="cursor:pointer;" data-cid="{{ conv['id'] }}" data-cname="{{ conv['name'] }}" onclick="location.href='/admin/conversation/chat/{{ conv['id'] }}'">
+<div class="card-header"><h3>💬 {{ conv['name'] }}</h3><span class="badge badge-blue">{{ conv.get('member_count',0) }} 人</span></div>
+<p style="font-size:13px;color:var(--text-secondary);margin-bottom:8px;">{{ conv.get('description','') or '暂无描述' }}</p>
+<p style="font-size:12px;color:var(--text-muted);">创建者：{{ conv.get('creator_name','未知') }} | {{ conv['created_at'] }}</p>
+<div class="flex gap-8 mt-8">
+<a href="/admin/conversation/chat/{{ conv['id'] }}" class="btn btn-primary btn-sm">进入会话</a>
+<button class="btn btn-outline btn-sm" onclick="event.stopPropagation();editConv({{ conv['id'] }})">编辑</button>
+<button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deleteConv({{ conv['id'] }})">删除</button>
+</div></div>{% end %}
+</div></div></main></div>
+
+<div id="convModal" class="modal-overlay"><div class="modal-box"><div class="modal-header"><h3 id="convModalTitle">新建会话</h3><button class="modal-close" onclick="closeModal('convModal')">×</button></div>
+<form onsubmit="return saveConv()"><div class="modal-body"><input type="hidden" name="id" id="conv_id">
+<div class="form-group"><label>名称</label><input class="form-control" name="name" id="conv_name" required></div>
+<div class="form-group"><label>描述</label><textarea class="form-control" name="description" id="conv_desc"></textarea></div>
+</div><div class="modal-footer"><button type="button" class="btn btn-outline" onclick="closeModal('convModal')">取消</button><button class="btn btn-primary">保存</button></div></form></div></div>
+
+<script src="{{ static_url('js/base.js') }}"></script>
+<script>
+var convs = {% raw conversations_json %};
+function openAddModal(){document.getElementById('convModalTitle').textContent='新建会话';document.getElementById('conv_id').value='';document.getElementById('conv_name').value='';document.getElementById('conv_desc').value='';openModal('convModal');}
+function saveConv(){var id=document.getElementById('conv_id').value;var data={action:id?'edit':'add',name:document.getElementById('conv_name').value,description:document.getElementById('conv_desc').value};if(id)data.id=id;api.post('/admin/conversation/list',data).then(function(r){if(r.status==='success'){toast(r.message,'success');closeModal('convModal');setTimeout(function(){location.reload();},800);}else toast(r.message,'error');});return false;}
+function editConv(id){var c=convs.find(function(x){return x.id==id;});if(!c)return;document.getElementById('convModalTitle').textContent='编辑会话';document.getElementById('conv_id').value=c.id;document.getElementById('conv_name').value=c.name;document.getElementById('conv_desc').value=c.description||'';openModal('convModal');}
+function deleteConv(id){if(!confirm('确定删除？'))return;api.post('/admin/conversation/list',{action:'delete',id:id}).then(function(r){if(r.status==='success'){toast(r.message,'success');setTimeout(function(){location.reload();},800);}else toast(r.message,'error');});}
+</script>
+</body></html>
+

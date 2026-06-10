@@ -1,0 +1,84 @@
+﻿<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>{{ title }} - XHAgentOS</title><link rel="stylesheet" href="{{ static_url('css/base.css') }}"></head>
+<body><div class="layout"><aside class="sidebar"><div class="sidebar-brand"><div class="brand-icon">🛰</div><span class="brand-text">XHAgentOS</span></div>
+<nav class="sidebar-nav">
+<div class="nav-section">概览</div><a href="/admin"><i>🏠</i><span>控制台</span></a><a href="/workspace"><i>💬</i><span>用户工作台</span></a>
+<div class="nav-section">管理</div><a href="/admin/user/list"><i>👥</i><span>用户管理</span></a><a href="/admin/func/list"><i>⚙️</i><span>功能管理</span></a>
+<a href="/admin/role/list"><i>🛡️</i><span>权限管理</span></a><a href="/admin/model/list"><i>🧠</i><span>模型引擎</span></a>
+<div class="nav-section">数据</div><a href="/admin/scout/crawl"><i>🔍</i><span>瞭望管理</span></a><a class="active" href="/admin/scout/source/list"><i>📡</i><span>深度采集</span></a>
+<a href="/admin/datawarehouse/list"><i>🗄️</i><span>数据仓库</span></a>
+<div class="nav-section">智能</div><a href="/admin/digital_employee/list"><i>🤖</i><span>数字员工</span></a><a href="/admin/digital_employee/skills"><i>🔧</i><span>技能管理</span></a>
+<a href="/admin/conversation/list"><i>💭</i><span>会话管理</span></a>
+<div class="nav-section">分析</div><a href="/admin/opinion"><i>📈</i><span>智慧舆情</span></a><a href="/admin/screen"><i>🖥️</i><span>数智大屏</span></a>
+<a href="/admin/ask-data"><i>📊</i><span>智能问数</span></a>
+<div class="nav-section">系统</div><a href="/admin/interface/list"><i>🔗</i><span>接口管理</span></a><a href="/admin/settings"><i>⚙️</i><span>系统设置</span></a>
+</nav></aside>
+<main class="main-content"><header class="top-header"><div class="header-title">智能瞭望与智能问数一体化平台</div>
+<div class="header-actions"><span class="user-info"><span class="user-avatar">{{ username[:1] }}</span>{{ username }}</span>
+<form method="post" action="/auth/logout" style="display:inline;">{% module xsrf_form_html() %}<button class="btn btn-outline btn-sm">退出</button></form></div></header>
+<div class="page-content">
+<div class="page-header"><div><h1>📡 数据源管理</h1><p>配置和管理瞭望数据采集源</p></div>
+<button class="btn btn-primary" onclick="openModal('addModal')">+ 新增数据源</button></div>
+<div class="table-container"><table><thead><tr><th>ID</th><th>名称</th><th>编码</th><th>分页步长</th><th>状态</th><th style="width:140px;">操作</th></tr></thead>
+<tbody>{% for s in sources %}
+<tr><td>{{ s['id'] }}</td><td><strong>{{ s['name'] }}</strong></td>
+<td><code style="background:var(--primary-bg);padding:2px 6px;border-radius:4px;font-size:12px;">{{ s['code'] }}</code></td>
+<td>{{ s.get('page_step',10) }}</td>
+<td>{% if s.get('enabled',1) %}<span class="badge badge-green">启用</span>{% else %}<span class="badge badge-gray">禁用</span>{% end %}</td>
+<td><button class="btn btn-primary btn-sm" onclick="editSource({{ s['id'] }})">编辑</button><button class="btn btn-danger btn-sm" onclick="deleteSource({{ s['id'] }})">删除</button></td></tr>
+{% end %}</tbody></table></div></div></main></div><div id="addModal" class="modal-overlay"><div class="modal-box"><div class="modal-header"><h3>新增数据源</h3><button class="modal-close" onclick="closeModal('addModal')">×</button></div>
+<form onsubmit="return submitSource(this)"><div class="modal-body">
+<input type="hidden" name="action" value="add">
+<div class="form-group"><label>名称</label><input class="form-control" name="name" required></div>
+<div class="form-group"><label>编码</label><input class="form-control" name="code" required></div>
+<div class="form-group"><label>基础 URL</label><input class="form-control" name="base_url" required placeholder="https://...?word={keyword}"></div>
+<div class="form-group"><label>分页 URL</label><input class="form-control" name="page_url" placeholder="https://...?word={keyword}&pn={page}"></div>
+<div class="form-group"><label>分页步长</label><input class="form-control" name="page_step" type="number" value="10"></div>
+<div class="form-group"><label>请求头 (JSON)</label><textarea class="form-control" name="request_headers" rows="4"></textarea></div>
+</div><div class="modal-footer"><button type="button" class="btn btn-outline" onclick="closeModal('addModal')">取消</button><button class="btn btn-primary">确认</button></div></form></div></div>
+
+<div id="editModal" class="modal-overlay"><div class="modal-box"><div class="modal-header"><h3>编辑数据源</h3><button class="modal-close" onclick="closeModal('editModal')">×</button></div>
+<form onsubmit="return submitSource(this)"><div class="modal-body">
+<input type="hidden" name="id" id="es_id">
+<input type="hidden" name="action" value="edit">
+<div class="form-group"><label>名称</label><input class="form-control" name="name" id="es_name" required></div>
+<div class="form-group"><label>编码</label><input class="form-control" name="code" id="es_code" required></div>
+<div class="form-group"><label>基础 URL</label><input class="form-control" name="base_url" id="es_base_url" required></div>
+<div class="form-group"><label>分页 URL</label><input class="form-control" name="page_url" id="es_page_url"></div>
+<div class="form-group"><label>分页步长</label><input class="form-control" name="page_step" id="es_page_step" type="number"></div>
+<div class="form-group"><label>启用</label><select class="form-control" name="enabled" id="es_enabled"><option value="1">启用</option><option value="0">禁用</option></select></div>
+<div class="form-group"><label>请求头 (JSON)</label><textarea class="form-control" name="request_headers" id="es_headers" rows="4"></textarea></div>
+</div><div class="modal-footer"><button type="button" class="btn btn-outline" onclick="closeModal('editModal')">取消</button><button class="btn btn-primary">保存</button></div></form></div></div>
+
+<script src="{{ static_url('js/base.js') }}"></script>
+<script>
+var sources = {% raw sources_json %};
+function submitSource(form) {
+    api.post('/admin/scout/source/list', formToJSON(form)).then(function(r) {
+        if(r.code === 0) { toast(r.msg, "success"); closeModal('addModal'); closeModal('editModal'); setTimeout(function(){ location.reload(); }, 800); }
+        else { toast(r.msg, "error"); }
+    });
+    return false;
+}
+function editSource(id) {
+    var s = sources.find(function(x) { return x.id == id; });
+    if(!s) return;
+    document.getElementById("es_id").value = s.id;
+    document.getElementById("es_name").value = s.name;
+    document.getElementById("es_code").value = s.code;
+    document.getElementById("es_base_url").value = s.base_url;
+    document.getElementById("es_page_url").value = s.page_url || "";
+    document.getElementById("es_page_step").value = s.page_step || 10;
+    document.getElementById("es_enabled").value = s.enabled || 1;
+    document.getElementById("es_headers").value = s.request_headers || "";
+    openModal("editModal");
+}
+function deleteSource(id) {
+    if(!confirm("确定删除？")) return;
+    api.post("/admin/scout/source/list", {action:"delete", id:id}).then(function(r) {
+        if(r.code === 0) { toast(r.msg, "success"); setTimeout(function(){ location.reload(); }, 800); }
+        else { toast(r.msg, "error"); }
+    });
+}
+</script>
+</body></html>
+

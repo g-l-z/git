@@ -1,0 +1,56 @@
+﻿<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>{{ title }} - XHAgentOS</title><link rel="stylesheet" href="{{ static_url('css/base.css') }}"></head>
+<body>
+<div class="layout">
+<aside class="sidebar"><div class="sidebar-brand"><div class="brand-icon">🛰</div><span class="brand-text">XHAgentOS</span></div>
+<nav class="sidebar-nav">
+<div class="nav-section">概览</div>
+<a href="/admin"><i>🏠</i><span>控制台</span></a><a href="/workspace"><i>💬</i><span>用户工作台</span></a>
+<div class="nav-section">管理</div>
+<a href="/admin/user/list"><i>👥</i><span>用户管理</span></a><a href="/admin/func/list"><i>⚙️</i><span>功能管理</span></a>
+<a href="/admin/role/list"><i>🛡️</i><span>权限管理</span></a><a href="/admin/model/list"><i>🧠</i><span>模型引擎</span></a>
+<div class="nav-section">数据</div>
+<a href="/admin/scout/crawl"><i>🔍</i><span>瞭望管理</span></a><a href="/admin/scout/source/list"><i>📡</i><span>深度采集</span></a>
+<a class="active" href="/admin/datawarehouse/list"><i>🗄️</i><span>数据仓库</span></a>
+<div class="nav-section">智能</div>
+<a href="/admin/digital_employee/list"><i>🤖</i><span>数字员工</span></a><a href="/admin/digital_employee/skills"><i>🔧</i><span>技能管理</span></a>
+<a href="/admin/conversation/list"><i>💭</i><span>会话管理</span></a>
+<div class="nav-section">分析</div>
+<a href="/admin/ask-data"><i>📊</i><span>智能问数</span></a><a href="/admin/opinion"><i>📈</i><span>智慧舆情</span></a>
+<a href="/admin/screen"><i>🖥️</i><span>数智大屏</span></a>
+<div class="nav-section">系统</div>
+<a href="/admin/interface/list"><i>🔗</i><span>接口管理</span></a><a href="/admin/settings"><i>⚙️</i><span>系统设置</span></a>
+</nav></aside>
+<main class="main-content">
+<header class="top-header"><div class="header-title">智能瞭望与智能问数一体化平台</div>
+<div class="header-actions"><span class="user-info"><span class="user-avatar">{{ username[:1] }}</span>{{ username }}</span>
+<form method="post" action="/auth/logout" style="display:inline;">{% module xsrf_form_html() %}<button class="btn btn-outline btn-sm">退出</button></form></div></header>
+<div class="page-content">
+<div class="page-header"><div><h1>🗄️ 数据仓库</h1><p>瞭望采集数据的存储与检索</p></div>
+<form class="search-bar" method="get" action="/admin/datawarehouse/list">
+<input type="text" name="keyword" placeholder="搜索标题/摘要..." value="{{ keyword }}">
+<button class="btn btn-primary btn-sm">搜索</button>
+</form></div>
+<div class="table-container"><table><thead><tr><th style="width:36px;"><input type="checkbox" id="selectAll" onchange="toggleAll(this)"></th><th>标题</th><th>来源</th><th>时间</th><th style="width:100px;">操作</th></tr></thead>
+<tbody>{% for item in items %}
+<tr><td><input type="checkbox" class="item-cb" value="{{ item['id'] }}"></td>
+<td><a href="{{ item['url'] }}" target="_blank" style="font-weight:500;">{{ item['title'] }}</a><div style="font-size:12px;color:var(--text-muted);margin-top:2px;">{{ (item.get('summary','') or '')[:80] }}</div></td>
+<td>{{ item['source_name'] }}</td><td style="font-size:13px;color:var(--text-muted);">{{ item['crawled_at'] }}</td>
+<td><button class="btn btn-danger btn-sm" onclick="deleteItem({{ item['id'] }})">删除</button></td></tr>
+{% end %}</tbody></table></div>
+<div class="flex-between mt-16">
+<button class="btn btn-danger btn-sm" onclick="batchDelete()">🗑️ 批量删除</button>
+<div class="pagination" style="padding:0;">
+{% if page > 1 %}<a href="?page={{ page-1 }}&keyword={{ keyword }}">«</a>{% else %}<span class="disabled">«</span>{% end %}
+<span class="active">{{ page }}</span>
+{% set total_pages = ((total + page_size - 1) // page_size) if total > 0 else 1 %}
+{% if page < total_pages %}<a href="?page={{ page+1 }}&keyword={{ keyword }}">»</a>{% else %}<span class="disabled">»</span>{% end %}
+<span style="font-size:13px;color:var(--text-muted);margin-left:8px;">共 {{ total }} 条</span>
+</div></div>
+</div></main></div>
+<script src="{{ static_url('js/base.js') }}"></script>
+<script>
+function toggleAll(cb) { document.querySelectorAll('.item-cb').forEach(function(c){c.checked=cb.checked;}); }
+function deleteItem(id) { if(!confirm('确定删除？')) return; api.post('/admin/datawarehouse/delete',{action:'delete',id:id}).then(function(r){if(r.code===0){toast('删除成功','success');setTimeout(function(){location.reload();},800);}else toast(r.msg,'error');}); }
+function batchDelete() { var ids=[]; document.querySelectorAll('.item-cb:checked').forEach(function(c){ids.push(c.value);}); if(!ids.length){toast('请选择要删除的内容','warning');return;} if(!confirm('确定批量删除 '+ids.length+' 条?')) return; api.post('/admin/datawarehouse/delete',{action:'batch_delete',ids:ids.join(',')}).then(function(r){if(r.code===0){toast('批量删除成功','success');setTimeout(function(){location.reload();},800);}else toast(r.msg,'error');}); }
+</script>
+</body></html>

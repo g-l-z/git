@@ -1,0 +1,17 @@
+_handle_mention_reply(int(conversation_id), content)
+            self.write(json.dumps({'status': 'success', 'message': '消息发送成功'}))
+        else:
+            self.write(json.dumps({'status': 'error', 'message': '消息发送失败'}))
+    
+    def _handle_mention_reply(self, conversation_id, content):
+        """处理 @提及 触发的数字员工回复"""
+        # 查找消息中 @提及的成员
+        import re
+        mention_pattern = r'@([\u4e00-\u9fa5\w]+)'
+        mentions = re.findall(mention_pattern, content)
+        
+        if not mentions:
+            return
+        
+        # 获取群成员列表
+        members = ConversationRepository.get_conve

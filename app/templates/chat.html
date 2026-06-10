@@ -1,0 +1,310 @@
+﻿<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>{{ title }} - XHAgentOS</title>
+<link rel="stylesheet" href="{{ static_url('css/base.css') }}">
+<style>
+:root{--bg-chat:#f0f5ff;--bubble-user:#1a73e8;--bubble-ai:#ffffff;}
+.chat-layout{display:flex;height:calc(100vh - 60px);}
+.chat-sidebar{width:260px;background:var(--bg-card);border-right:1px solid var(--border-light);display:flex;flex-direction:column;flex-shrink:0;}
+.chat-sidebar .ch-header{padding:16px;border-bottom:1px solid var(--border-light);font-weight:600;font-size:15px;}
+.member-list{padding:8px;flex:1;overflow-y:auto;}
+.member-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:6px;font-size:14px;cursor:default;}
+.member-item:hover{background:var(--primary-bg);}
+.member-avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex-shrink:0;}
+.chat-main{flex:1;display:flex;flex-direction:column;position:relative;}
+.chat-header-bar{padding:12px 20px;background:var(--bg-card);border-bottom:1px solid var(--border-light);display:flex;align-items:center;gap:12px;}
+.chat-header-bar h2{margin:0;font-size:16px;font-weight:600;}
+.chat-header-bar .member-badge{font-size:12px;color:var(--text-muted);}
+.chat-msgs{flex:1;overflow-y:auto;padding:20px;background:#f8faff;}
+.chat-bottom{padding:16px 20px;background:var(--bg-card);border-top:1px solid var(--border-light);position:relative;}
+.msg-row{display:flex;gap:12px;margin-bottom:16px;animation:fadeIn 0.2s ease;}
+.msg-row.me{flex-direction:row-reverse;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.msg-avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex-shrink:0;color:#fff;}
+.msg-row.me .msg-avatar{background:var(--primary);}
+.msg-row.other .msg-avatar{background:#5c6bc0;}
+.msg-bubble{max-width:70%;padding:12px 16px;border-radius:12px;font-size:14px;line-height:1.6;word-break:break-word;}
+.msg-row.me .msg-bubble{background:var(--primary);color:#fff;border-bottom-right-radius:4px;}
+.msg-row.other .msg-bubble{background:#fff;border:1px solid var(--border-light);border-bottom-left-radius:4px;}
+.msg-time{font-size:11px;color:var(--text-muted);margin-top:4px;}
+.msg-row.me .msg-time{text-align:right;}
+.chat-input-wrap{display:flex;gap:10px;position:relative;}
+.chat-input-wrap input{flex:1;padding:10px 16px;border:1px solid var(--border-input);border-radius:24px;font-size:14px;outline:none;transition:all .2s;}
+.chat-input-wrap input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(26,115,232,0.12);}
+.at-selector{position:absolute;bottom:100%;left:0;background:#fff;border:1px solid var(--border-light);border-radius:var(--radius-md);box-shadow:var(--shadow-lg);max-height:200px;overflow-y:auto;width:240px;display:none;z-index:200;}
+.at-selector .at-item{display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;font-size:14px;transition:background .1s;}
+.at-selector .at-item:hover,.at-selector .at-item.active{background:var(--primary-bg);color:var(--primary);}
+.at-selector .at-item .at-badge{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;background:#e8f5e9;color:#2e7d32;flex-shrink:0;}
+.weather-card{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);border-radius:16px;padding:20px;color:#fff;min-width:260px;box-shadow:0 8px 32px rgba(102,126,234,0.3);}
+.weather-card .wc-city{font-size:16px;opacity:0.9;margin-bottom:4px;}
+.weather-card .wc-temp{font-size:36px;font-weight:700;margin:4px 0;}
+.weather-card .wc-desc{font-size:14px;opacity:0.85;margin-bottom:12px;}
+.weather-card .wc-details{display:flex;gap:16px;font-size:13px;opacity:0.8;}
+.weather-card .wc-tips{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.2);font-size:13px;opacity:0.9;}
+.msg-row.other .msg-bubble.weather-bubble{background:transparent;border:none;max-width:80%;padding:0;}
+.thinking-bar{display:flex;gap:12px;margin-bottom:16px;align-items:flex-start;display:none;}
+.thinking-bar .tb-avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;background:#e8f0fe;color:var(--primary);flex-shrink:0;}
+.thinking-bar .tb-bubble{background:#fff;border:1px solid var(--border-light);border-radius:12px;border-bottom-left-radius:4px;padding:14px 18px;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--text-secondary);}
+.thinking-bar .spinner{width:18px;height:18px;border:2px solid var(--border-light);border-top-color:var(--primary);border-radius:50%;animation:spin 0.8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.thinking-bar.show{display:flex;}
+.btn-send{width:40px;height:40px;border-radius:50%;background:var(--primary);color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0;}
+.btn-send:hover{background:var(--primary-dark);transform:scale(1.05);}
+.btn-send svg{width:18px;height:18px;fill:currentColor;}
+.invite-btn{padding:6px 12px;font-size:12px;border-radius:6px;background:var(--primary-bg);color:var(--primary);border:1px solid transparent;cursor:pointer;transition:all .2s;}
+.invite-btn:hover{background:var(--primary);color:#fff;}
+</style></head><body><div class="layout"><aside class="sidebar"><div class="sidebar-brand"><div class="brand-icon">🛰</div><span class="brand-text">XHAgentOS</span></div>
+<nav class="sidebar-nav" style="font-size:13px;"><a href="/admin"><i>🏠</i><span>控制台</span></a><a href="/admin/conversation/list"><i>💭</i><span>← 返回会话列表</span></a></nav></aside>
+<main class="main-content"><header class="top-header"><div class="header-title">智能瞭望与智能问数一体化平台</div>
+<div class="header-actions"><span class="user-info"><span class="user-avatar">{{ username[:1] }}</span>{{ username }}</span>
+<form method="post" action="/auth/logout" style="display:inline;">{% module xsrf_form_html() %}<button class="btn btn-outline btn-sm">退出</button></form></div></header>
+
+<div class="chat-layout">
+<div class="chat-sidebar">
+<div class="ch-header">
+💬 {{ conversation["name"] }}
+<button class="invite-btn" style="float:right;" onclick="showInviteModal()">+邀请</button>
+</div>
+<div class="member-list" id="memberList"></div>
+</div>
+<div class="chat-main">
+<div class="chat-header-bar">
+<h2>{{ conversation["name"] }}</h2>
+<span class="member-badge" id="memberCount">0 人在线</span>
+<div style="margin-left:auto;"><a href="/admin/conversation/list" class="btn btn-outline btn-sm">↩ 返回</a></div>
+</div>
+
+<div class="chat-msgs" id="chatMsgs"><div class="thinking-bar" id="thinkingBar"><div class="tb-avatar">🤖</div><div class="tb-bubble"><div class="spinner"></div>AI思考中...</div></div></div>
+
+<div class="chat-bottom">
+<div class="chat-input-wrap">
+<input type="text" id="chatInput" placeholder="输入消息，使用 @ 提及数字员工..." autocomplete="off">
+<div class="at-selector" id="atSelector"></div>
+<button class="btn-send" onclick="sendMsg()" title="发送"><svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button>
+</div>
+</div>
+</div>
+</div>
+
+<div id="inviteModal" class="modal-overlay"><div class="modal-box"><div class="modal-header"><h3>邀请成员</h3><button class="modal-close" onclick="closeModal('inviteModal')">×</button></div>
+<div class="modal-body"><div class="form-group"><label>成员类型</label><select class="form-control" id="inviteType" onchange="toggleInviteList()"><option value="1">用户</option><option value="2">数字员工</option></select></div>
+<div class="form-group"><label>选择成员</label>
+<select class="form-control" id="inviteMember">
+{% for u in users %}<option class="user-opt" value="{{ u['id'] }}">{{ u['username'] }}</option>{% end %}
+{% for e in employees %}<option class="emp-opt" value="{{ e['id'] }}" style="display:none;">{{ e['name'] }} (数字员工)</option>{% end %}
+</select></div></div>
+<div class="modal-footer"><button class="btn btn-outline" onclick="closeModal('inviteModal')">取消</button><button class="btn btn-primary" onclick="inviteMember()">邀请</button></div></div></div>
+
+<script src="{{ static_url('js/base.js') }}"></script>
+<script>
+var conversationId = {{ conversation['id'] }};
+var myUserName = "{{ username }}";
+var members = {% raw members_json %};
+var seenIds = new Set();
+var hasPendingReply = false;
+var thinkingBar = document.getElementById('thinkingBar');
+var empMembers = [];
+
+// Load employee members for @mention
+function loadEmployees() {
+  empMembers = members.filter(function(m){ return m.member_type===2; }).map(function(m){
+    var name = m.member_name || '员工'+m.member_id;
+    return {id:m.member_id, name:name};
+  });
+  // Render member list
+  var ml = document.getElementById('memberList');
+  ml.innerHTML = '';
+  members.forEach(function(m){
+    var name = m.member_name || '未知';
+    var isEmp = m.member_type===2;
+    var avatar = document.createElement('div');
+    avatar.className = 'member-item';
+    avatar.innerHTML = '<div class="member-avatar" style="background:'+(isEmp?'#e8f5e9;color:#2e7d32':'var(--primary-bg);color:var(--primary)')+';">'+name.charAt(0)+'</div><div><div>'+name+(isEmp?' 🤖':'')+'</div><div style="font-size:11px;color:var(--text-muted)">'+(isEmp?'数字员工':'用户')+'</div></div>';
+    ml.appendChild(avatar);
+  });
+  document.getElementById('memberCount').textContent = members.length+' 人';
+}
+
+// Render all messages
+function renderMessages(msgs) {
+  var container = document.getElementById('chatMsgs');
+  var hasNew = false;
+  msgs.forEach(function(msg){
+    if(seenIds.has(msg.id)) return;
+    seenIds.add(msg.id);
+    hasNew = true;
+    var isMe = msg.sender_type===1 && msg.sender_name===myUserName;
+    var row = document.createElement('div');
+    row.className = 'msg-row '+(isMe?'me':'other');
+    
+    var senderName = msg.sender_name || (msg.sender_type===1?'用户':'数字员工');
+    var avatar = senderName.charAt(0);
+    var time = msg.created_at || '';
+    if(time.length > 16) time = time.substring(11,16);
+    
+    var content = msg.content || '';
+    var isWeather = false;
+    var weatherHtml = '';
+    
+    // Try to parse weather JSON
+    try {
+      var wd = JSON.parse(content);
+      if(wd.type==='weather' || (wd.temperature && wd.description)) {
+        isWeather = true;
+        weatherHtml = '<div class="weather-card">'+
+          '<div class="wc-city">📍 '+(wd.city||'本地')+'</div>'+
+          '<div class="wc-temp">'+(wd.icon||'')+' '+(wd.temperature||'')+'</div>'+
+          '<div class="wc-desc">'+(wd.description||'')+'</div>'+
+          '<div class="wc-details">'+
+            (wd.humidity?'<span>💧 '+wd.humidity+'</span>':'')+
+            (wd.wind?'<span>🌬️ '+wd.wind+'</span>':'')+
+          '</div>'+
+          (wd.tips?'<div class="wc-tips">💡 '+wd.tips+'</div>':'')+
+        '</div>';
+      }
+    } catch(e){}
+    
+    row.innerHTML = '<div class="msg-avatar">'+avatar+'</div><div>'+
+      (isWeather?'<div class="msg-bubble weather-bubble">'+weatherHtml+'</div>':'<div class="msg-bubble">'+escapeHtml(content)+'</div>')+
+      '<div class="msg-time">'+senderName+' · '+time+'</div></div>';
+    
+    // Insert before thinking bar
+    container.insertBefore(row, thinkingBar);
+  });
+  if(hasNew) container.scrollTop = container.scrollHeight;
+}
+
+function escapeHtml(t){ 
+  var d = document.createElement('div');
+  d.textContent = t;
+  return d.innerHTML;
+}
+
+// Send message
+function sendMsg() {
+  var input = document.getElementById('chatInput');
+  var raw = input.value.trim();
+  if(!raw) return;
+  input.value = '';
+  
+  // Optimistic UI: show user message immediately
+  var optMsg = {id: 'opt_'+Date.now(), sender_type:1, sender_name:myUserName, content:raw, created_at:new Date().toLocaleTimeString()};
+  renderMessages([optMsg]);
+  
+  // Show thinking spinner
+  thinkingBar.classList.add('show');
+  hasPendingReply = true;
+  
+  // Send via AJAX
+  var fd = new URLSearchParams();
+  fd.append('action','send');
+  fd.append('content',raw);
+  fetch('/admin/conversation/chat/'+conversationId, {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, credentials:'same-origin', body:fd.toString()})
+  .then(function(r){return r.json();})
+  .then(function(r){
+    if(r.status==='success') {
+      // Start polling for reply
+      setTimeout(pollFast, 300);
+    } else {
+      window.toast(r.message,'error');
+      thinkingBar.classList.remove('show');
+      hasPendingReply = false;
+    }
+  })
+  .catch(function(){window.toast('发送失败','error'); thinkingBar.classList.remove('show'); hasPendingReply = false;});
+}
+
+// Fast polling after send to get reply quickly
+function pollFast() {
+  fetch('/admin/conversation/chat/'+conversationId+'?ajax=1', {credentials:'same-origin'})
+  .then(function(r){return r.json();})
+  .then(function(r){
+    if(r.status==='success' && r.messages) {
+      renderMessages(r.messages);
+      var hasReply = r.messages.some(function(msg){ return msg.sender_type===2; });
+      if(hasReply) {
+        thinkingBar.classList.remove('show');
+        hasPendingReply = false;
+        return;
+      }
+    }
+    if(hasPendingReply) setTimeout(pollFast, 600);
+  })
+  .catch(function(){if(hasPendingReply) setTimeout(pollFast, 1500);});
+}
+
+// Normal polling every 3 seconds
+function refreshMessages() {
+  fetch('/admin/conversation/chat/'+conversationId+'?ajax=1', {credentials:'same-origin'})
+  .then(function(r){return r.json();})
+  .then(function(r){
+    if(r.status==='success' && r.messages) {
+      renderMessages(r.messages);
+      var hasReply = r.messages.some(function(msg){ return msg.sender_type===2; });
+      if(hasReply) {
+        thinkingBar.classList.remove('show');
+        hasPendingReply = false;
+      }
+    }
+  })
+  .catch(function(){});
+}
+
+// Invite functions
+function showInviteModal(){ openModal('inviteModal'); toggleInviteList(); }
+function toggleInviteList(){
+  var t=document.getElementById('inviteType').value;
+  document.querySelectorAll('.user-opt').forEach(function(o){o.style.display=(t==='1')?'':'none';});
+  document.querySelectorAll('.emp-opt').forEach(function(o){o.style.display=(t==='2')?'':'none';});
+}
+function inviteMember(){
+  var t=document.getElementById('inviteType').value;
+  var m=document.getElementById('inviteMember').value;
+  if(!m){window.toast('请选择成员','warning');return;}
+  window.api.post('/admin/conversation/list',{action:'add_member',conversation_id:conversationId,member_type:t,member_id:m})
+  .then(function(r){if(r.status==='success'){window.toast(r.message,'success');closeModal('inviteModal');setTimeout(function(){location.reload();},800);}else window.toast(r.message,'error');});
+}
+
+// @mention system - fixed: proper reference to input element
+var atSelVis=false;
+var chatInput = document.getElementById('chatInput');
+chatInput.addEventListener('input', function() {
+  var v=this.value;
+  var cp=this.selectionStart;
+  var tb=v.substring(0,cp);
+  var ai=tb.lastIndexOf('@');
+  var sel=document.getElementById('atSelector');
+  if(ai>=0) {
+    var st=tb.substring(ai+1);
+    if(/[\s\.,!?，。！？]/.test(st)||st.length>10) { sel.style.display='none'; atSelVis=false; return; }
+    var matched=empMembers.filter(function(x){return x.name && x.name.indexOf(st)===0;});
+    if(matched.length>0) {
+      sel.innerHTML='';
+      var self = this;  // save reference to input
+      matched.forEach(function(m, i){
+        var d=document.createElement('div'); d.className='at-item'+(i===0?' active':'');
+        d.innerHTML='<div class="at-badge">'+m.name.charAt(0)+'</div><span>'+m.name+'</span>';
+        d.onclick=function(){
+          var nv=v.substring(0,ai)+'@'+m.name+' '+v.substring(cp);
+          self.value=nv; self.focus(); self.setSelectionRange(ai+m.name.length+2,ai+m.name.length+2);
+          sel.style.display='none'; atSelVis=false;
+        };
+        d.onmouseover=function(){sel.querySelectorAll('.at-item').forEach(function(x){x.classList.remove('active');});this.classList.add('active');};
+        sel.appendChild(d);
+      });
+      sel.style.display='block'; atSelVis=true;
+    } else { sel.style.display='none'; atSelVis=false; }
+  } else { sel.style.display='none'; atSelVis=false; }
+});
+
+// Keyboard shortcut: Enter to send
+chatInput.addEventListener('keydown', function(e){
+  if(e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); }
+});
+
+document.addEventListener('click',function(e){if(atSelVis&&!e.target.closest('.chat-input-wrap')&&!e.target.closest('.at-selector')){document.getElementById('atSelector').style.display='none';atSelVis=false;}});
+
+// Init
+loadEmployees();
+setTimeout(refreshMessages, 500);
+setInterval(refreshMessages, 3000);
+</script>
+</body></html>

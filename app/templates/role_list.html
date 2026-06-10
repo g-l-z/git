@@ -1,0 +1,206 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }} - XHAgentOS</title>
+    <link rel="stylesheet" href="{{ static_url('css/base.css') }}">
+    <style>
+        .perm-tree { list-style:none;padding-left:0; }
+        .perm-tree li { padding:6px 0;font-size:14px; }
+        .perm-tree .perm-child { padding-left:24px; }
+        .perm-tree label { cursor:pointer;display:flex;align-items:center;gap:8px; }
+        .perm-tree input[type=checkbox] { width:16px;height:16px;accent-color:var(--primary); }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><div class="brand-icon">🛰</div><span class="brand-text">XHAgentOS</span></div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">概览</div>
+            <a href="/admin"><i>🏠</i><span>控制台</span></a><a href="/workspace"><i>💬</i><span>用户工作台</span></a>
+            <div class="nav-section">管理</div>
+            <a href="/admin/user/list"><i>👥</i><span>用户管理</span></a><a href="/admin/func/list"><i>⚙️</i><span>功能管理</span></a>
+            <a class="active" href="/admin/role/list"><i>🛡️</i><span>权限管理</span></a><a href="/admin/model/list"><i>🧠</i><span>模型引擎</span></a>
+            <div class="nav-section">数据</div>
+            <a href="/admin/scout/crawl"><i>🔍</i><span>瞭望管理</span></a><a href="/admin/scout/source/list"><i>📡</i><span>深度采集</span></a>
+            <a href="/admin/datawarehouse/list"><i>🗄️</i><span>数据仓库</span></a>
+            <div class="nav-section">智能</div>
+            <a href="/admin/digital_employee/list"><i>🤖</i><span>数字员工</span></a><a href="/admin/digital_employee/skills"><i>🔧</i><span>技能管理</span></a>
+            <a href="/admin/conversation/list"><i>💭</i><span>会话管理</span></a>
+            <div class="nav-section">分析</div>
+            <a href="/admin/ask-data"><i>📊</i><span>智能问数</span></a><a href="/admin/opinion"><i>📈</i><span>智慧舆情</span></a>
+            <a href="/admin/screen"><i>🖥️</i><span>数智大屏</span></a>
+            <div class="nav-section">系统</div>
+            <a href="/admin/interface/list"><i>🔗</i><span>接口管理</span></a><a href="/admin/settings"><i>⚙️</i><span>系统设置</span></a>
+        </nav>
+    </aside>
+    <main class="main-content">
+        <header class="top-header">
+            <div class="header-title">智能瞭望与智能问数一体化平台</div>
+            <div class="header-actions">
+                <span class="user-info"><span class="user-avatar">{{ username[:1] }}</span>{{ username }}</span>
+                <form method="post" action="/auth/logout" style="display:inline;">{% module xsrf_form_html() %}<button class="btn btn-outline btn-sm">退出</button></form>
+            </div>
+        </header>
+        <div class="page-content">
+            <div class="page-header">
+                <div><h1>🛡️ 权限管理</h1><p>管理系统角色与功能权限分配</p></div>
+                <button class="btn btn-primary" onclick="openModal('addModal')">+ 新增角色</button>
+            </div>
+
+            <div class="grid-3">
+                {% for role in roles %}
+                <div class="card">
+                    <div class="card-header">
+                        <h3>{{ role['name'] }}</h3>
+                        <div>
+                            {% if role['is_system'] != 1 %}
+                            <button class="btn btn-outline btn-sm" onclick="editRole({{ role['id'] }},'{{ role['name'] }}','{{ role['code'] }}','{{ role.get('description','') }}')">编辑</button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteRole({{ role['id'] }})">删除</button>
+                            {% end %}
+                        </div>
+                    </div>
+                    <p style="font-size:13px;color:var(--text-secondary);">{{ role.get('description','') or '暂无描述' }}</p>
+                    <p style="font-size:12px;color:var(--text-muted);">编码：{{ role['code'] }}</p>
+                    <button class="btn btn-primary btn-sm mt-8" onclick="showPermissions({{ role['id'] }},'{{ role['name'] }}')">配置权限</button>
+                </div>
+                {% end %}
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Add Modal -->
+<div id="addModal" class="modal-overlay">
+    <div class="modal-box">
+        <div class="modal-header"><h3>新增角色</h3><button class="modal-close" onclick="closeModal('addModal')">×</button></div>
+        <form onsubmit="return submitRole(this,'add')">
+            <div class="modal-body">
+                <div class="form-group"><label>角色名称</label><input class="form-control" name="name" required></div>
+                <div class="form-group"><label>编码</label><input class="form-control" name="code" required></div>
+                <div class="form-group"><label>描述</label><textarea class="form-control" name="description"></textarea></div>
+                <input type="hidden" name="action" value="add">
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-outline" onclick="closeModal('addModal')">取消</button><button class="btn btn-primary">确认</button></div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div id="editModal" class="modal-overlay">
+    <div class="modal-box">
+        <div class="modal-header"><h3>编辑角色</h3><button class="modal-close" onclick="closeModal('editModal')">×</button></div>
+        <form onsubmit="return submitRole(this,'edit')">
+            <div class="modal-body">
+                <input type="hidden" name="id" id="edit_id">
+                <div class="form-group"><label>角色名称</label><input class="form-control" name="name" id="edit_name" required></div>
+                <div class="form-group"><label>编码</label><input class="form-control" name="code" id="edit_code" required></div>
+                <div class="form-group"><label>描述</label><textarea class="form-control" name="description" id="edit_desc"></textarea></div>
+                <input type="hidden" name="action" value="edit">
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-outline" onclick="closeModal('editModal')">取消</button><button class="btn btn-primary">保存</button></div>
+        </form>
+    </div>
+</div>
+
+<!-- Permissions Modal -->
+<div id="permModal" class="modal-overlay">
+    <div class="modal-box" style="width:600px;">
+        <div class="modal-header"><h3 id="permTitle">配置权限</h3><button class="modal-close" onclick="closeModal('permModal')">×</button></div>
+        <div class="modal-body">
+            <ul class="perm-tree" id="permTree"></ul>
+            <input type="hidden" id="permRoleId">
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline" onclick="closeModal('permModal')">取消</button><button class="btn btn-primary" onclick="savePermissions()">保存权限</button></div>
+    </div>
+</div>
+
+<script src="{{ static_url('js/base.js') }}"></script>
+<script>
+var allFuncs = {% raw functions %};
+
+function submitRole(form, action) {
+    api.post('/admin/role/list', formToJSON(form)).then(function(r) {
+        if(r.status === 'success') { toast(r.message, 'success'); setTimeout(function(){ location.reload(); }, 800); }
+        else toast(r.message, 'error');
+    });
+    return false;
+}
+
+function editRole(id, name, code, desc) {
+    document.getElementById('edit_id').value = id;
+    document.getElementById('edit_name').value = name;
+    document.getElementById('edit_code').value = code;
+    document.getElementById('edit_desc').value = desc;
+    openModal('editModal');
+}
+
+function deleteRole(id) {
+    if(!confirm('确定删除？')) return;
+    api.post('/admin/role/list', { action:'delete', id:id }).then(function(r) {
+        if(r.status==='success') { toast(r.message,'success'); setTimeout(function(){ location.reload(); },800); }
+        else toast(r.message,'error');
+    });
+}
+
+function showPermissions(roleId, roleName) {
+    document.getElementById('permRoleId').value = roleId;
+    document.getElementById('permTitle').textContent = '配置权限 - ' + roleName;
+    var tree = document.getElementById('permTree');
+    tree.innerHTML = '';
+    
+    api.get('/admin/role/list', { get_permissions:'1', role_id:roleId }).then(function(permRes) {
+        var checked = (permRes.status === 'success') ? permRes.data : [];
+        
+        allFuncs.forEach(function(f) {
+            var li = document.createElement('li');
+            var label = document.createElement('label');
+            var cb = document.createElement('input');
+            cb.type = 'checkbox'; cb.value = f.id;
+            if(checked.indexOf(f.id) !== -1) cb.checked = true;
+            cb.setAttribute('data-parent', f.parent_id);
+            label.appendChild(cb);
+            label.append(f.name);
+            li.appendChild(label);
+            
+            if(f.children && f.children.length) {
+                var childUl = document.createElement('ul');
+                childUl.className = 'perm-child';
+                f.children.forEach(function(c) {
+                    var cli = document.createElement('li');
+                    var clabel = document.createElement('label');
+                    var ccb = document.createElement('input');
+                    ccb.type = 'checkbox'; ccb.value = c.id;
+                    if(checked.indexOf(c.id) !== -1) ccb.checked = true;
+                    clabel.appendChild(ccb);
+                    clabel.append(c.name);
+                    cli.appendChild(clabel);
+                    childUl.appendChild(cli);
+                });
+                li.appendChild(childUl);
+            }
+            tree.appendChild(li);
+        });
+        openModal('permModal');
+    });
+}
+
+function savePermissions() {
+    var roleId = document.getElementById('permRoleId').value;
+    var cbs = document.querySelectorAll('#permTree input[type=checkbox]:checked');
+    var ids = [];
+    cbs.forEach(function(cb) { ids.push(cb.value); });
+    
+    var data = { action:'permissions', role_id:roleId };
+    ids.forEach(function(id) { data['func_ids[]'] = id; });
+    
+    api.post('/admin/role/list', data).then(function(r) {
+        if(r.status==='success') { toast(r.message,'success'); closeModal('permModal'); }
+        else toast(r.message,'error');
+    });
+}
+</script>
+</body>
+</html>
+

@@ -1,0 +1,40 @@
+﻿<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>{{ title }} - XHAgentOS</title><link rel="stylesheet" href="{{ static_url('css/base.css') }}"></head>
+<body><div class="layout"><aside class="sidebar"><div class="sidebar-brand"><div class="brand-icon">🛰</div><span class="brand-text">XHAgentOS</span></div>
+<nav class="sidebar-nav">
+<div class="nav-section">概览</div><a href="/admin"><i>🏠</i><span>控制台</span></a><a class="active" href="/workspace"><i>💬</i><span>用户工作台</span></a>
+<div class="nav-section">管理</div><a href="/admin/user/list"><i>👥</i><span>用户管理</span></a><a href="/admin/func/list"><i>⚙️</i><span>功能管理</span></a>
+<a href="/admin/role/list"><i>🛡️</i><span>权限管理</span></a><a href="/admin/model/list"><i>🧠</i><span>模型引擎</span></a>
+<div class="nav-section">数据</div><a href="/admin/scout/crawl"><i>🔍</i><span>瞭望管理</span></a><a href="/admin/scout/source/list"><i>📡</i><span>深度采集</span></a>
+<a href="/admin/datawarehouse/list"><i>🗄️</i><span>数据仓库</span></a>
+<div class="nav-section">智能</div><a href="/admin/digital_employee/list"><i>🤖</i><span>数字员工</span></a><a href="/admin/digital_employee/skills"><i>🔧</i><span>技能管理</span></a>
+<a href="/admin/conversation/list"><i>💭</i><span>会话管理</span></a>
+<div class="nav-section">分析</div><a href="/admin/ask-data"><i>📊</i><span>智能问数</span></a><a href="/admin/opinion"><i>📈</i><span>智慧舆情</span></a>
+<a href="/admin/screen"><i>🖥️</i><span>数智大屏</span></a>
+<div class="nav-section">系统</div><a href="/admin/interface/list"><i>🔗</i><span>接口管理</span></a><a href="/admin/settings"><i>⚙️</i><span>系统设置</span></a>
+</nav></aside>
+<main class="main-content"><header class="top-header"><div class="header-title">智能瞭望与智能问数一体化平台</div>
+<div class="header-actions"><span class="user-info"><span class="user-avatar">{{ username[:1] }}</span>{{ username }}</span>
+<form method="post" action="/auth/logout" style="display:inline;">{% module xsrf_form_html() %}<button class="btn btn-outline btn-sm">退出</button></form></div></header>
+<div class="page-content">
+<div class="page-header"><div><h1>💬 用户工作台</h1><p>{{ username }} 的个人工作空间</p></div></div>
+<div class="grid-3 mb-24">
+<div class="metric-card"><div class="metric-icon blue">👥</div><div class="metric-label">系统用户</div><div class="metric-value">{{ counts['users'] }}</div></div>
+<div class="metric-card"><div class="metric-icon green">💬</div><div class="metric-label">总会话数</div><div class="metric-value">{{ counts['conversations'] }}</div></div>
+<div class="metric-card"><div class="metric-icon orange">🤖</div><div class="metric-label">数字员工</div><div class="metric-value">{{ counts['employees'] }}</div></div>
+</div>
+<div class="grid-2">
+<div class="card"><div class="card-header"><h3>📈 舆情概览</h3></div>
+<p style="font-size:14px;color:var(--text-secondary);line-height:1.6;">{{ analysis.get('summary','暂无数据') }}</p>
+<div class="mt-8"><div class="progress-bar"><div class="progress-fill {% if analysis.get('score',0)>70 %}red{% elif analysis.get('score',0)>40 %}yellow{% else %}blue{% end %}" style="width:{{ analysis.get('score',0) }}%"></div></div></div>
+<p class="mt-8" style="font-size:12px;color:var(--text-muted);">等级：{{ analysis.get('level','-') }} | 评分：{{ analysis.get('score','-') }}</p>
+</div>
+<div class="card"><div class="card-header"><h3>🚀 快速入口</h3></div>
+<div class="quick-links">
+<a class="quick-link" href="/admin/conversation/list"><div class="ql-icon">💭</div><div class="ql-label">我的会话</div></a>
+<a class="quick-link" href="/admin/ask-data"><div class="ql-icon">📊</div><div class="ql-label">智能问数</div></a>
+<a class="quick-link" href="/admin/scout/crawl"><div class="ql-icon">🔍</div><div class="ql-label">瞭望采集</div></a>
+<a class="quick-link" href="/admin/digital_employee/list"><div class="ql-icon">🤖</div><div class="ql-label">数字员工</div></a>
+</div></div></div></div></main></div>
+<script src="{{ static_url('js/base.js') }}"></script>
+</body></html>
+

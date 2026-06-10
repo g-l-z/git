@@ -1,0 +1,213 @@
+﻿<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>{{ title }} - XHAgentOS</title><link rel="stylesheet" href="{{ static_url('css/base.css') }}">
+<style>
+.chat-layout{display:flex;height:calc(100vh - 60px);}
+.chat-sidebar{width:280px;background:var(--bg-card);border-right:1px solid var(--border-light);display:flex;flex-direction:column;flex-shrink:0;}
+.chat-sidebar .ch-header{padding:16px;border-bottom:1px solid var(--border-light);font-weight:600;}
+.member-list{padding:8px;flex:1;overflow-y:auto;}
+.member-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:6px;font-size:14px;}
+.member-item:hover{background:var(--primary-bg);}
+.member-avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex-shrink:0;}
+.chat-main{flex:1;display:flex;flex-direction:column;}
+.chat-msgs{flex:1;overflow-y:auto;padding:20px;background:#f8faff;}
+.chat-bottom{padding:16px 20px;background:var(--bg-card);border-top:1px solid var(--border-light);position:relative;}
+.msg-row{display:flex;gap:12px;margin-bottom:16px;}.msg-row.me{flex-direction:row-reverse;}
+.msg-avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex-shrink:0;}
+.msg-row.me .msg-avatar{background:var(--primary);color:#fff;}
+.msg-row.other .msg-avatar{background:var(--primary-bg);color:var(--primary);}
+.msg-bubble{max-width:70%;padding:12px 16px;border-radius:12px;font-size:14px;line-height:1.6;word-break:break-all;}
+.msg-row.me .msg-bubble{background:var(--primary);color:#fff;border-bottom-right-radius:4px;}
+.msg-row.other .msg-bubble{background:var(--bg-card);border:1px solid var(--border-light);border-bottom-left-radius:4px;}
+.msg-time{font-size:11px;color:var(--text-muted);margin-top:4px;}
+.chat-input-wrap{display:flex;gap:10px;position:relative;}
+.chat-input-wrap input{flex:1;padding:10px 16px;border:1px solid var(--border-input);border-radius:24px;font-size:14px;outline:none;transition:all .2s;}
+.chat-input-wrap input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(26,115,232,0.12);}
+
+/* @selector dropdown */
+.at-selector{position:absolute;bottom:100%;left:0;background:#fff;border:1px solid var(--border-light);border-radius:var(--radius-md);box-shadow:var(--shadow-lg);max-height:200px;overflow-y:auto;width:240px;display:none;z-index:200;}
+.at-selector .at-item{display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;font-size:14px;transition:background .1s;}
+.at-selector .at-item:hover,.at-selector .at-item.active{background:var(--primary-bg);color:var(--primary);}
+.at-selector .at-item .at-badge{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;background:#e8f5e9;color:#2e7d32;flex-shrink:0;}
+
+/* Weather card */
+.weather-card{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);border-radius:16px;padding:20px;color:#fff;min-width:260px;box-shadow:0 8px 32px rgba(102,126,234,0.3);}
+.weather-card .wc-city{font-size:16px;opacity:0.9;margin-bottom:4px;}
+.weather-card .wc-temp{font-size:36px;font-weight:700;margin:4px 0;}
+.weather-card .wc-desc{font-size:14px;opacity:0.85;margin-bottom:12px;}
+.weather-card .wc-details{display:flex;gap:16px;font-size:13px;opacity:0.8;}
+.weather-card .wc-details span{display:flex;align-items:center;gap:4px;}
+.weather-card .wc-tips{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.2);font-size:13px;opacity:0.9;}
+.msg-row.other .msg-bubble.weather-bubble{background:transparent;border:none;max-width:80%;padding:0;}
+</style></head>
+<body><div class="layout"><aside class="sidebar"><div class="sidebar-brand"><div class="brand-icon">🛰</div><span class="brand-text">XHAgentOS</span></div>
+<nav class="sidebar-nav" style="font-size:13px;"><a href="/admin"><i>🏠</i><span>控制台</span></a><a href="/admin/conversation/list"><i>💭</i><span>← 返回会话列表</span></a></nav></aside>
+<main class="main-content"><header class="top-header"><div class="header-title">💬 {{ conversation['name'] }}</div>
+<div class="header-actions"><span class="user-info"><span class="user-avatar">{{ username[:1] }}</span>{{ username }}</span>
+<form method="post" action="/auth/logout" style="display:inline;">{% module xsrf_form_html() %}<button class="btn btn-outline btn-sm">退出</button></form></div></header>
+<div class="chat-layout">
+<div class="chat-sidebar">
+<div class="ch-header flex-between"><span>👥 成员 ({{ len(members) }})</span><button class="btn btn-primary btn-sm" onclick="openModal('inviteModal')">+ 邀请</button></div>
+<div class="member-list">{% for m in members %}
+<div class="member-item"><div class="member-avatar" style="background:{% if m['member_type']==1 %}var(--primary-bg);color:var(--primary){% else %}#e8f5e9;color:#2e7d32{% end %};">{{ m.get('member_name','?')[:1] if m.get('member_name') else '?' }}</div>
+<div><div style="font-weight:500;">{{ m.get('member_name','未知') }}</div><div style="font-size:11px;color:var(--text-muted);">{% if m['member_type']==1 %}用户{% else %}数字员工{% end %}</div></div></div>{% end %}</div>
+</div>
+<div class="chat-main">
+<div class="chat-msgs" id="msgBox">
+{% for msg in messages %}
+<div class="msg-row {% if msg['sender_type']==1 %}me{% else %}other{% end %}" data-mid="{{ msg.get('id','') }}">
+<div class="msg-avatar" style="background:{% if msg['sender_type']==1 %}var(--primary);color:#fff{% else %}#e8f5e9;color:#2e7d32{% end %};">{{ (msg.get('sender_name','?')[:1]) }}</div>
+<div>{% set content = msg['content'] %}{% set is_json = content[:1] == '{' %}{% if is_json %}{% try %}{% import json %}{% set parsed = json.loads(content) %}{% if parsed.get('type') == 'weather' %}
+<div class="msg-bubble weather-bubble"><div class="weather-card"><div class="wc-city">📍 {{ parsed.get('city','') }}</div><div class="wc-temp">{{ parsed.get('icon','') }} {{ parsed.get('temperature','') }}</div><div class="wc-desc">{{ parsed.get('description','') }}</div><div class="wc-details"><span>💧 {{ parsed.get('humidity','') }}</span><span>🌬️ {{ parsed.get('wind','') }}</span><span>👁️ {{ parsed.get('visibility','') }}</span></div><div class="wc-tips">💡 {{ parsed.get('tips','') }}</div></div></div>
+{% else %}<div class="msg-bubble">{{ content }}</div>{% end %}{% except %}<div class="msg-bubble">{{ content }}</div>{% end %}{% else %}<div class="msg-bubble">{{ content }}</div>{% end %}<div class="msg-time">{{ msg['created_at'] }} · {{ msg.get('sender_name','未知') }}</div></div></div>
+{% end %}
+</div>
+<div class="chat-bottom">
+<div class="chat-input-wrap"><div class="at-selector" id="atSelector"></div>
+<input id="chatInput" placeholder="输入消息... (@提及数字员工可触发自动回复)" onkeydown="if(event.key==='Enter'){event.preventDefault();sendMsg();}" onkeyup="onAtKeyUp(event)" autocomplete="off">
+<button class="btn btn-primary" onclick="sendMsg()" style="border-radius:24px;">发送</button>
+</div></div></div></div></main></div>
+
+<div id="inviteModal" class="modal-overlay"><div class="modal-box"><div class="modal-header"><h3>邀请成员</h3><button class="modal-close" onclick="closeModal('inviteModal')">×</button></div>
+<div class="modal-body">
+<div class="form-group"><label>成员类型</label><select class="form-control" id="inviteType" onchange="toggleInviteList()"><option value="1">用户</option><option value="2">数字员工</option></select></div>
+<div class="form-group"><label>选择成员</label><select class="form-control" id="inviteMember">{% for u in users %}<option class="user-opt" value="{{ u['id'] }}">{{ u['username'] }}</option>{% end %}{% for e in employees %}<option class="emp-opt" value="{{ e['id'] }}" style="display:none;">{{ e['name'] }}</option>{% end %}</select></div>
+<button class="btn btn-primary w-full" onclick="inviteMember()">确认邀请</button>
+</div></div></div>
+
+<script src="{{ static_url('js/base.js') }}"></script>
+<script>
+var conversationId = {{ conversation['id'] }};
+var empMembers = {% raw members_json %};
+if (empMembers) empMembers = empMembers.filter(function(m) { return m.member_type === 2; });
+else empMembers = [];
+var box = document.getElementById('msgBox');
+if (box) box.scrollTop = box.scrollHeight;
+
+function toggleInviteList() {
+    var t = document.getElementById('inviteType').value;
+    document.querySelectorAll('.user-opt').forEach(function(o) { o.style.display = (t === '1') ? '' : 'none'; });
+    document.querySelectorAll('.emp-opt').forEach(function(o) { o.style.display = (t === '2') ? '' : 'none'; });
+    document.getElementById('inviteMember').value = '';
+}
+
+function inviteMember() {
+    var type = document.getElementById('inviteType').value;
+    var mid = document.getElementById('inviteMember').value;
+    if (!mid) { toast('请选择成员', 'warning'); return; }
+    api.post('/admin/conversation/list', {action:'add_member', conversation_id:conversationId, member_type:type, member_id:mid})
+    .then(function(r) {
+        if (r.status === 'success') { toast(r.message, 'success'); closeModal('inviteModal'); setTimeout(function(){location.reload();}, 800); }
+        else { toast(r.message, 'error'); }
+    });
+}
+
+var atSelectorVisible = false;
+function onAtKeyUp(e) {
+    var input = document.getElementById('chatInput');
+    var val = input.value;
+    var cursorPos = input.selectionStart;
+    var textBefore = val.substring(0, cursorPos);
+    var atIdx = textBefore.lastIndexOf('@');
+    if (atIdx >= 0) {
+        var searchText = textBefore.substring(atIdx + 1);
+        if (/[\s，。！？、；：]/.test(searchText) || searchText.length > 10) { hideAtSelector(); return; }
+        var matched = empMembers.filter(function(m) { return (m.member_name || '').indexOf(searchText) === 0; });
+        if (matched.length > 0) showAtSelector(matched);
+        else hideAtSelector();
+    } else { hideAtSelector(); }
+}
+
+function showAtSelector(list) {
+    var sel = document.getElementById('atSelector');
+    sel.innerHTML = '';
+    list.forEach(function(m, i) {
+        var div = document.createElement('div');
+        div.className = 'at-item' + (i === 0 ? ' active' : '');
+        div.innerHTML = '<div class="at-badge">' + (m.member_name ? m.member_name.substring(0,1) : '?') + '</div><span>' + m.member_name + '</span>';
+        div.onclick = function() { selectAt(m.member_name); };
+        div.onmouseover = function() { document.querySelectorAll('.at-item').forEach(function(d) { d.classList.remove('active'); }); div.classList.add('active'); };
+        sel.appendChild(div);
+    });
+    sel.style.display = 'block';
+    atSelectorVisible = true;
+}
+
+function hideAtSelector() {
+    var sel = document.getElementById('atSelector');
+    if (sel) sel.style.display = 'none';
+    atSelectorVisible = false;
+}
+
+function selectAt(name) {
+    var input = document.getElementById('chatInput');
+    var val = input.value;
+    var cursorPos = input.selectionStart;
+    var textBefore = val.substring(0, cursorPos);
+    var atIdx = textBefore.lastIndexOf('@');
+    var newVal = val.substring(0, atIdx) + '@' + name + ' ' + val.substring(cursorPos);
+    input.value = newVal;
+    input.focus();
+    var newPos = atIdx + name.length + 2;
+    input.setSelectionRange(newPos, newPos);
+    hideAtSelector();
+}
+
+document.addEventListener('click', function(e) {
+    if (atSelectorVisible && !e.target.closest('.chat-input-wrap') && !e.target.closest('.at-selector')) { hideAtSelector(); }
+});
+
+function renderWeatherCard(data) {
+    if (!data || data.type !== 'weather') return null;
+    return '<div class="weather-card"><div class="wc-city">📍 ' + (data.city || '') + '</div><div class="wc-temp">' + (data.icon || '') + ' ' + (data.temperature || '') + '</div><div class="wc-desc">' + (data.description || '') + '</div><div class="wc-details"><span>💧 ' + (data.humidity || '') + '</span><span>🌬️ ' + (data.wind || '') + '</span><span>👁️ ' + (data.visibility || '') + '</span></div><div class="wc-tips">💡 ' + (data.tips || '') + '</div></div>';
+}
+
+function sendMsg() {
+    var input = document.getElementById('chatInput');
+    var raw = input.value.trim();
+    if (!raw) return;
+    hideAtSelector();
+    input.value = '';
+    var safe = raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;').replace(/"/g,'&quot;');
+    var avatar = '{{ username[:1] }}';
+    var userName = '{{ username }}';
+    box.insertAdjacentHTML('beforeend', '<div class="msg-row me"><div class="msg-avatar" style="background:var(--primary);color:#fff;">' + avatar + '</div><div><div class="msg-bubble">' + safe + '</div><div class="msg-time">刚刚 · ' + userName + '</div></div></div>');
+    box.scrollTop = box.scrollHeight;
+    var fd = new URLSearchParams();
+    fd.append('action', 'send');
+    fd.append('content', raw);
+    fetch('/admin/conversation/chat/' + conversationId, { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, credentials:'same-origin', body:fd.toString() })
+    .then(function(r){return r.json();})
+    .then(function(r){
+        if(r.status==='success'){ setTimeout(pollNewMessages, 1500); }
+        else { toast(r.message,'error'); }
+    })
+    .catch(function(){ toast('发送失败','error'); });
+}
+
+var lastMsgCount = box ? box.querySelectorAll('.msg-row').length : 0;
+
+function pollNewMessages() {
+    fetch('/admin/conversation/chat/' + conversationId + '?ajax=1', { credentials:'same-origin' })
+    .then(function(r){return r.json();})
+    .then(function(r){
+        if(r.status==='success' && r.messages && r.messages.length > lastMsgCount) {
+            for(var i=lastMsgCount; i<r.messages.length; i++) {
+                var msg = r.messages[i];
+                if(msg.sender_type===2) {
+                    var bubbleHtml = '';
+                    try{ var d=JSON.parse(msg.content); if(d.type==='weather') bubbleHtml=renderWeatherCard(d); }catch(e){}
+                    if(!bubbleHtml){
+                        var sc=(msg.content||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+                        bubbleHtml='<div class="msg-bubble">'+sc+'</div>';
+                    } else { bubbleHtml='<div class="msg-bubble weather-bubble">'+bubbleHtml+'</div>'; }
+                    var ac=msg.sender_name?msg.sender_name.substring(0,1):'?';
+                    box.insertAdjacentHTML('beforeend','<div class="msg-row other"><div class="msg-avatar" style="background:#e8f5e9;color:#2e7d32;">'+ac+'</div><div>'+bubbleHtml+'<div class="msg-time">'+(msg.created_at||'刚刚')+' · '+(msg.sender_name||'数字员工')+'</div></div></div>');
+                }
+            }
+            lastMsgCount = r.messages.length;
+            box.scrollTop = box.scrollHeight;
+        }
+    })
+    .catch(function(){});
+}
+</script>
+</body></html>

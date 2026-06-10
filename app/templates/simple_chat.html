@@ -1,0 +1,14 @@
+﻿<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>简单对话 - XHAgentOS</title><link rel="stylesheet" href="{{ static_url('css/base.css') }}"><style>
+.chat-test{max-width:800px;margin:40px auto;padding:24px;background:var(--bg-card);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);}
+#testChatBox{height:400px;overflow-y:auto;background:#f8faff;border:1px solid var(--border-light);border-radius:8px;padding:16px;margin-bottom:16px;}
+</style></head>
+<body><div class="chat-test">
+<h2 style="margin-bottom:20px;">💬 简单对话测试</h2>
+<div id="testChatBox"></div>
+<div class="flex gap-8"><input class="form-control" id="testInput" placeholder="输入消息..." onkeydown="if(event.key==='Enter')testSend()"><button class="btn btn-primary" onclick="testSend()">发送</button></div></div>
+<script>
+function testSend(){var i=document.getElementById('testInput'),msg=i.value.trim();if(!msg)return;i.value='';
+var box=document.getElementById('testChatBox');box.innerHTML+='<div style="text-align:right;margin:8px 0;"><span style="background:var(--primary);color:#fff;padding:8px 14px;border-radius:12px 12px 4px 12px;display:inline-block;">'+msg+'</span></div>';
+box.scrollTop=box.scrollHeight;
+setTimeout(function(){box.innerHTML+='<div style="margin:8px 0;"><span style="background:#f0f5ff;color:var(--text-primary);padding:8px 14px;border-radius:12px 12px 12px 4px;display:inline-block;">收到: '+msg+'</span></div>';box.scrollTop=box.scrollHeight;},500);}
+</script></body></html>

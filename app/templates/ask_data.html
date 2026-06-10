@@ -1,0 +1,43 @@
+﻿<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>{{ title }} - XHAgentOS</title><link rel="stylesheet" href="{{ static_url('css/base.css') }}"></head>
+<body><div class="layout"><aside class="sidebar"><div class="sidebar-brand"><div class="brand-icon">🛰</div><span class="brand-text">XHAgentOS</span></div>
+<nav class="sidebar-nav">
+<div class="nav-section">概览</div><a href="/admin"><i>🏠</i><span>控制台</span></a><a href="/workspace"><i>💬</i><span>用户工作台</span></a>
+<div class="nav-section">管理</div><a href="/admin/user/list"><i>👥</i><span>用户管理</span></a><a href="/admin/func/list"><i>⚙️</i><span>功能管理</span></a>
+<a href="/admin/role/list"><i>🛡️</i><span>权限管理</span></a><a href="/admin/model/list"><i>🧠</i><span>模型引擎</span></a>
+<div class="nav-section">数据</div><a href="/admin/scout/crawl"><i>🔍</i><span>瞭望管理</span></a><a href="/admin/scout/source/list"><i>📡</i><span>深度采集</span></a>
+<a href="/admin/datawarehouse/list"><i>🗄️</i><span>数据仓库</span></a>
+<div class="nav-section">智能</div><a href="/admin/digital_employee/list"><i>🤖</i><span>数字员工</span></a><a href="/admin/digital_employee/skills"><i>🔧</i><span>技能管理</span></a>
+<a href="/admin/conversation/list"><i>💭</i><span>会话管理</span></a>
+<div class="nav-section">分析</div><a href="/admin/opinion"><i>📈</i><span>智慧舆情</span></a><a href="/admin/screen"><i>🖥️</i><span>数智大屏</span></a>
+<a class="active" href="/admin/ask-data"><i>📊</i><span>智能问数</span></a>
+<div class="nav-section">系统</div><a href="/admin/interface/list"><i>🔗</i><span>接口管理</span></a><a href="/admin/settings"><i>⚙️</i><span>系统设置</span></a>
+</nav></aside>
+<main class="main-content"><header class="top-header"><div class="header-title">智能瞭望与智能问数一体化平台</div>
+<div class="header-actions"><span class="user-info"><span class="user-avatar">{{ username[:1] }}</span>{{ username }}</span>
+<form method="post" action="/auth/logout" style="display:inline;">{% module xsrf_form_html() %}<button class="btn btn-outline btn-sm">退出</button></form></div></header>
+<div class="page-content">
+<div class="page-header"><div><h1>📊 智能问数</h1><p>使用自然语言查询系统数据</p></div></div>
+<div class="card mb-24">
+<form method="post" action="/admin/ask-data" class="flex gap-8">
+{% module xsrf_form_html() %}
+<input class="form-control" name="question" placeholder="例如：系统有多少用户？当前舆情怎么样？瞭望采集了多少数据？" value="{{ question }}" style="flex:1;">
+<button class="btn btn-primary">🔍 查询</button>
+</form></div>
+{% if result %}
+<div class="card"><div class="card-header"><h3>💡 查询结果</h3></div>
+<p style="font-size:15px;line-height:1.8;padding:12px 0;">{{ result.get('answer','') }}</p>
+{% if result.get('cards') %}
+<div class="grid-4 mt-16">
+<div class="metric-card"><div class="metric-label">用户</div><div class="metric-value">{{ result['cards'].get('users',0) }}</div></div>
+<div class="metric-card"><div class="metric-label">角色</div><div class="metric-value">{{ result['cards'].get('roles',0) }}</div></div>
+<div class="metric-card"><div class="metric-label">会话</div><div class="metric-value">{{ result['cards'].get('conversations',0) }}</div></div>
+<div class="metric-card"><div class="metric-label">消息</div><div class="metric-value">{{ result['cards'].get('messages',0) }}</div></div>
+</div>{% end %}
+{% if result.get('opinion') %}
+<div class="mt-16 p-16" style="background:var(--primary-bg);border-radius:8px;">
+<p style="font-size:13px;color:var(--primary);">舆情等级：{{ result['opinion'].get('level','') }} | 评分：{{ result['opinion'].get('score','') }}</p>
+</div>{% end %}
+</div>{% end %}
+</div></main></div>
+<script src="{{ static_url('js/base.js') }}"></script>
+</body></html>

@@ -1,0 +1,34 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Environments
+.env
+
+# Databases
+*.db
+app.db
+database/*.db
+*.sqlite3
+
+# Build / static / packages
+app/static/dist/
+*.zip
+
+# Logs
+*.log
+error.log
+output.log
+
+# IDEs
+.vscode/
+.idea/
+
+# Node
+node_modules/
+
+# Misc
+*.egg-info/
+dist/
+build/

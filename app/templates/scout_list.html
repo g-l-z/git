@@ -1,0 +1,108 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }} - XHAgentOS</title>
+    <link rel="stylesheet" href="{{ static_url('css/base.css') }}">
+    <style>
+        #crawlResult { max-height:400px;overflow-y:auto; }
+        .source-tag { display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border:1px solid var(--border-light);border-radius:20px;cursor:pointer;transition:all .2s;margin:4px;font-size:13px; }
+        .source-tag:hover { border-color:var(--primary);color:var(--primary); }
+        .source-tag.selected { background:var(--primary);color:#fff;border-color:var(--primary); }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar"><div class="sidebar-brand"><div class="brand-icon">🛰</div><span class="brand-text">XHAgentOS</span></div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">概览</div>
+            <a href="/admin"><i>🏠</i><span>控制台</span></a><a href="/workspace"><i>💬</i><span>用户工作台</span></a>
+            <div class="nav-section">管理</div>
+            <a href="/admin/user/list"><i>👥</i><span>用户管理</span></a><a href="/admin/func/list"><i>⚙️</i><span>功能管理</span></a>
+            <a href="/admin/role/list"><i>🛡️</i><span>权限管理</span></a><a href="/admin/model/list"><i>🧠</i><span>模型引擎</span></a>
+            <div class="nav-section">数据</div>
+            <a class="active" href="/admin/scout/crawl"><i>🔍</i><span>瞭望管理</span></a><a href="/admin/scout/source/list"><i>📡</i><span>深度采集</span></a>
+            <a href="/admin/datawarehouse/list"><i>🗄️</i><span>数据仓库</span></a>
+            <div class="nav-section">智能</div>
+            <a href="/admin/digital_employee/list"><i>🤖</i><span>数字员工</span></a><a href="/admin/digital_employee/skills"><i>🔧</i><span>技能管理</span></a>
+            <a href="/admin/conversation/list"><i>💭</i><span>会话管理</span></a>
+            <div class="nav-section">分析</div>
+            <a href="/admin/ask-data"><i>📊</i><span>智能问数</span></a><a href="/admin/opinion"><i>📈</i><span>智慧舆情</span></a>
+            <a href="/admin/screen"><i>🖥️</i><span>数智大屏</span></a>
+            <div class="nav-section">系统</div>
+            <a href="/admin/interface/list"><i>🔗</i><span>接口管理</span></a><a href="/admin/settings"><i>⚙️</i><span>系统设置</span></a>
+        </nav></aside>
+    <main class="main-content">
+        <header class="top-header">
+            <div class="header-title">智能瞭望与智能问数一体化平台</div>
+            <div class="header-actions">
+                <span class="user-info"><span class="user-avatar">{{ username[:1] }}</span>{{ username }}</span>
+                <form method="post" action="/auth/logout" style="display:inline;">{% module xsrf_form_html() %}<button class="btn btn-outline btn-sm">退出</button></form>
+            </div>
+        </header>
+        <div class="page-content">
+            <div class="page-header">
+                <div><h1>🔍 瞭望采集</h1><p>选择数据源和关键词，执行网络数据采集</p></div>
+                <a href="/admin/scout/source/list" class="btn btn-outline">📡 管理数据源</a>
+            </div>
+            <div class="card mb-24">
+                <div class="card-header"><h3>采集配置</h3></div>
+                <div class="form-group"><label>选择采集源</label>
+                    <div id="sourceList">
+                        {% for s in sources %}
+                        <span class="source-tag" data-id="{{ s['id'] }}" onclick="toggleSource(this)">{{ s['name'] }}</span>
+                        {% end %}
+                    </div>
+                </div>
+                <div class="flex gap-16" style="align-items:end;">
+                    <div class="form-group" style="flex:1;">
+                        <label>关键词</label>
+                        <input class="form-control" id="keyword" placeholder="输入搜索关键词...">
+                    </div>
+                    <div class="form-group"><label>页数</label><input class="form-control" id="pageCount" type="number" value="1" style="width:80px;"></div>
+                    <div class="form-group"><label>每页</label><input class="form-control" id="pageSize" type="number" value="10" style="width:80px;"></div>
+                    <button class="btn btn-primary" onclick="startCrawl()">🚀 开始采集</button>
+                </div>
+            </div>
+            <div class="card" id="resultCard" style="display:none;">
+                <div class="card-header"><h3>采集结果</h3><div><span id="resultCount" class="badge badge-blue"></span></div></div>
+                <div id="crawlResult"></div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="{{ static_url('js/base.js') }}"></script>
+<script>
+var selectedSources = [];
+function toggleSource(el) {
+    var id = parseInt(el.dataset.id);
+    var idx = selectedSources.indexOf(id);
+    if(idx === -1) { selectedSources.push(id); el.classList.add('selected'); }
+    else { selectedSources.splice(idx,1); el.classList.remove('selected'); }
+}
+function startCrawl() {
+    var keyword = document.getElementById('keyword').value.trim();
+    if(!keyword) { toast('请输入关键词','warning'); return; }
+    if(!selectedSources.length) { toast('请选择至少一个采集源','warning'); return; }
+    api.post('/admin/scout/crawl', {
+        action:'crawl', keyword:keyword,
+        sources:selectedSources.join(','),
+        page_count:document.getElementById('pageCount').value,
+        page_size:document.getElementById('pageSize').value
+    }).then(function(r) {
+        var card = document.getElementById('resultCard');
+        var box = document.getElementById('crawlResult');
+        card.style.display = 'block';
+        if(r.code !== 0) { box.innerHTML = '<div class="alert alert-danger">'+r.msg+'</div>'; return; }
+        var data = r.data || [];
+        document.getElementById('resultCount').textContent = '共 ' + data.length + ' 条';
+        if(!data.length) { box.innerHTML = '<div class="alert alert-info">未找到结果</div>'; return; }
+        box.innerHTML = '<div class="table-container"><table><thead><tr><th>标题</th><th>来源</th><th>时间</th></tr></thead><tbody>'+data.map(function(item){
+            return '<tr><td><a href="'+item.url+'" target="_blank" style="font-weight:500;">'+item.title+'</a><div style="font-size:12px;color:var(--text-muted);margin-top:2px;">'+(item.summary||'').substring(0,80)+'</div></td><td>'+item.source_name+'</td><td style="font-size:13px;color:var(--text-muted);">'+item.publish_time+'</td></tr>';
+        }).join('')+'</tbody></table></div>';
+    });
+}
+</script>
+</body>
+</html>

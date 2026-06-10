@@ -1,0 +1,14 @@
+﻿<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>SSE 测试 - XHAgentOS</title><link rel="stylesheet" href="{{ static_url('css/base.css') }}"><style>#sseOutput{height:300px;overflow-y:auto;background:#f8faff;border:1px solid var(--border-light);border-radius:8px;padding:16px;font-size:14px;}</style></head>
+<body><div style="max-width:800px;margin:40px auto;padding:24px;background:var(--bg-card);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);">
+<h2 style="margin-bottom:20px;">🌐 SSE 流式响应测试</h2>
+<div class="flex gap-8 mb-16"><input class="form-control" id="msgInput" placeholder="输入消息..."><input class="form-control" id="engineId" placeholder="模型引擎 ID" style="width:120px;">
+<button class="btn btn-primary" onclick="testSSE()">测试</button></div>
+<div id="sseOutput"><p style="color:var(--text-muted);">等待测试...</p></div></div>
+<script>
+function testSSE(){var msg=document.getElementById('msgInput').value.trim();var id=document.getElementById('engineId').value.trim();if(!msg||!id){alert('请填写消息和引擎ID');return;}
+var box=document.getElementById('sseOutput');box.innerHTML='<p>连接中...</p>';
+var es=new EventSource('/admin/model/chat?id='+id+'&message='+encodeURIComponent(msg));
+box.innerHTML='';es.onmessage=function(e){var data=JSON.parse(e.data);if(data.content==='[END]'){es.close();return;}
+if(data.error){box.innerHTML+='<div class=\"alert alert-danger\">'+data.error+'</div>';es.close();return;}
+box.innerHTML+=data.content;};es.onerror=function(){box.innerHTML+='<div class=\"alert alert-warning\">连接已关闭</div>';es.close();};}
+</script></body></html>
